@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { momongaWhiskersGeometry } from './scarfDolls.js';
 import { BASE, buildCrown, buildSkirt, faceFrom, hulaMesh, limb, mergeAll, placed, skirtFrom, skirtHips, standardBody, standardEyes, standardHead, STD_SKIRT } from './hulaBase.js';
 
 /**
- * 인어섬 모몽가 (#65): 크고 둥근 귀, 볼 옆 털 뭉치, 연보라 꽃 화관, 풀 치마를 입은 흰 모몽가.
+ * 인어섬 모몽가 (#65): 크고 둥근 귀, 볼 옆 수염 판(호빵 모몽가와 같은 평평한 둥근 사다리꼴 판 + 수염 선), 연보라 꽃 화관, 풀 치마를 입은 흰 모몽가.
  *
  * 원점 = 몸통 중심, +Y = 위, +Z = 얼굴 정면 (DollFactory와 같다). 단위 m.
  * 머리·몸 비율은 호빵 시리즈와 같은 표준 체형(hulaBase.standardHead/standardBody)을 쓴다 (#80).
@@ -29,15 +30,6 @@ const MAT = {
   pearl: mat(0xe8e4f4, 0.25, 0.1),
 };
 
-// ---------- 결정적 난수 (모든 인형이 같은 모양을 공유하도록 매번 같은 값) ----------
-function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 // ---------- 부품별 지오메트리 (한 번만 만든다) ----------
 
 function buildBody() {
@@ -62,37 +54,6 @@ function buildEarInner() {
   return mergeAll([-1, 1].map((sx) =>
     placed(BASE.sphere, { pos: [sx * 0.0389, HEAD_TOP - 0.001, 0.0001], scale: [0.0117, 0.0129, 0.0037], rot: [0, -sx * 0.25, -sx * 0.3] }),
   ));
-}
-
-/**
- * 볼 옆 털 뭉치: 머리 양옆(볼 높이 바로 아래, 안쪽은 볼에 붙는다)에 위아래로 긴 구름 모양.
- * 폭 약 2.6cm, 높이 약 5.8cm.
- * 속 뭉치 둘레에 동글동글한 혹을 고르게(머리 쪽 제외) 붙인다. 혹은 높이마다 턱 쪽으로 좁아지는 머리 옆면을 따라 붙어 떨어져 보이지 않는다.
- */
-function buildTufts() {
-  const parts = [];
-  const lump = new THREE.SphereGeometry(1, 10, 7); // 혹이 작아서 분할을 줄인다
-  for (const sx of [-1, 1]) {
-    const center = new THREE.Vector3(sx * 0.066, 0.0177, 0.003); // 볼 높이 바로 아래, 머리 옆
-    const core = new THREE.Vector3(0.013, 0.029, 0.025); // 속 뭉치 반지름
-    parts.push(placed(BASE.sphere, { pos: center.toArray(), scale: core.toArray() }));
-    const rand = seeded(sx > 0 ? 7 : 11);
-    const N = 36;
-    for (let i = 0; i < N; i++) {
-      // 고르게 퍼진 방향 (피보나치 구)
-      const yy = 1 - (2 * (i + 0.5)) / N;
-      const rr = Math.sqrt(1 - yy * yy);
-      const th = i * 2.399963;
-      const dir = new THREE.Vector3(Math.cos(th) * rr, yy, Math.sin(th) * rr);
-      if (dir.x * sx < -0.3) continue; // 머리 속으로 파고드는 혹은 뺀다
-      const pos = center.clone().add(new THREE.Vector3(dir.x * core.x, dir.y * core.y, dir.z * core.z).multiplyScalar(0.75));
-      pos.x += sx * (HEAD.radius(pos.y) - HEAD.radius(center.y)); // 턱 쪽으로 좁아지는 머리에서 떨어지지 않게
-      const size = 0.0105 + rand() * 0.003;
-      parts.push(placed(lump, { pos: pos.toArray(), scale: [size, size * 0.92, size] }));
-    }
-  }
-  lump.dispose();
-  return mergeAll(parts);
 }
 
 // 풀 치마: 몸 가운데 허리에서 다리 위까지 (인어섬 시리즈 표준 치수). 굵게 꼰 털실.
@@ -147,7 +108,7 @@ function sharedGeometry() {
   if (!shared) {
     shared = {
       body: buildBody(),
-      tufts: buildTufts(),
+      whiskers: momongaWhiskersGeometry(), // 호빵 모몽가와 같은 볼 옆 수염 판 (같은 표준 머리라 지오메트리를 그대로 같이 쓴다)
       pale: mergeAll([buildEarInner(), buildTail()]),
       skirt: buildSkirt({ depth: BODY_DEPTH }, SKIRT),
       crown: buildCrown(HEAD, CROWN),
@@ -166,7 +127,8 @@ export function buildHulaMomonga(group, doll, { fur }) {
   const g = sharedGeometry();
   group.add(
     hulaMesh(g.body, fur),
-    hulaMesh(g.tufts, fur),
+    hulaMesh(g.whiskers.pad, fur),
+    hulaMesh(g.whiskers.ink, MAT.ink, false),
     hulaMesh(g.pale, MAT.pale),
     hulaMesh(g.skirt.front, MAT.skirt),
     hulaMesh(g.skirt.back, MAT.skirtDeep, false),
