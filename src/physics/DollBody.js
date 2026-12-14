@@ -33,6 +33,7 @@ const BASE_SPHERES = {
   ],
   hulaBunny: SCARF_SPHERES,
   hulaMomonga: SCARF_SPHERES,
+  hulaRakko: SCARF_SPHERES,
 };
 
 /**
@@ -61,10 +62,11 @@ const EXTRA_SHAPES = {
     { half: [0.085, 0.021, 0.0075], y: 0.017 }, // 호빵 모몽가와 같은 볼 옆 수염 판 (좌우 끝 ±0.085, 머리 밖 부분 -0.004 ~ 0.038, 앞뒤 ±0.0075)
     { half: [0.054, 0.0056, 0.008], y: 0.0896, z: -0.004 }, // 둥근 귀 두 개 중 머리 위로 나온 부분 0.084 ~ 0.0951 (좌우 끝 ±0.054)
   ],
+  hulaRakko: [{ half: [0.067, 0.022, 0.044], y: 0.028 }], // 머리 구보다 넓은 볼 쪽 + 옆의 검은 귀 (좌우 끝 ±0.067, 귀 0.024 ~ 0.047)
 };
 
 // 집게가 붙잡는 높이: 기본은 머리, 호빵 우사기는 귀 아래쪽, 호빵 하치와레·치이카와는 머리 위쪽
-const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058 };
+const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058, hulaRakko: 0.058 };
 
 /**
  * 인형 종류별 물리 치수.
