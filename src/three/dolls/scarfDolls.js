@@ -461,7 +461,7 @@ let momongaWhiskers = null;
  * 볼 옆 수염 판: 머리 양옆에 붙은, 바깥으로 조금 넓어지는 둥근 사다리꼴 판. 판째로 바깥 아래로 살짝 기울고, 앞면에 판 결을 따라 수놓은 수염 선 3개.
  * 판 좌표 (u: 머리 옆면에서 바깥 +, v: 위 +)에서 만들고, 안쪽 끝은 머리에 묻는다.
  */
-function momongaWhiskersGeometry() {
+export function momongaWhiskersGeometry() {
   if (momongaWhiskers) return momongaWhiskers;
   const Y = 0.019; // 판 가운데 높이 (볼 높이)
   const BURY = 0.01; // 머리 속에 묻히는 길이
