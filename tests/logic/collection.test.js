@@ -125,3 +125,14 @@ test('저장 실패 시 ok=false, collection:error 발생', () => {
   off();
   assert.deepEqual(errors, [{ dollId: 'chick-yellow', reason: 'save-failed' }]);
 });
+
+test('중복 빼기(분해): 1개는 남기고, 첫 획득 기록은 그대로', () => {
+  collection.addDoll('chick-yellow');
+  collection.addDoll('chick-yellow');
+  collection.addDoll('chick-yellow');
+  assert.deepEqual(collection.removeDuplicates('chick-yellow', 2), { ok: true, entry: { count: 1, obtainedAt: 1000, lastObtainedAt: 1000 } });
+  assert.deepEqual(collection.removeDuplicates('chick-yellow'), { ok: false, reason: 'last-doll' });
+  assert.deepEqual(collection.removeDuplicates('chick-cotton'), { ok: false, reason: 'not-owned' });
+  assert.deepEqual(collection.removeDuplicates('chick-yellow', 0), { ok: false, reason: 'invalid-amount' });
+  assert.deepEqual(collection.removeDuplicates('dragon-x'), { ok: false, reason: 'unknown-doll' });
+});
