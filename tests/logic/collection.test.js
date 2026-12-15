@@ -103,17 +103,41 @@ test('깨진 항목과 카탈로그에 없는 항목은 버리고 나머지는 �
   assert.deepEqual(collection.getCollection(), {});
 });
 
-test('카탈로그에서 빠진 인형 기록은 숨기기만 하고 저장소에서 지우지 않는다', () => {
+test('카탈로그에서 빠진(단종) 인형 기록은 다음 저장 때 저장소에서 지운다', () => {
   save('collection', {
-    'renamed-doll': { count: 3, obtainedAt: 10 }, // dolls.js에서 ID가 바뀐 경우
+    'chick-yellow': { count: 3, obtainedAt: 10 }, // #121에서 빠진 인형
     'cat-scarf': { count: -1, obtainedAt: 10 }, // 깨진 항목
   });
   collection.addDoll('hamster-scarf');
   const stored = load('collection', {});
-  assert.deepEqual(stored['renamed-doll'], { count: 3, obtainedAt: 10 }, '원본 기록 보존');
-  assert.equal(stored['cat-scarf'], undefined, '깨진 항목은 정리');
-  assert.deepEqual(Object.keys(collection.getCollection()), ['hamster-scarf'], '화면에는 카탈로그 인형만');
+  assert.deepEqual(Object.keys(stored), ['hamster-scarf']);
   assert.equal(collection.getStats().owned, 1);
+});
+
+test('pruneRetired: 단종·깨진 기록만 지우고 남은 기록은 그대로 둔다', () => {
+  const kept = { count: 2, obtainedAt: 10, lastObtainedAt: 20 };
+  save('collection', {
+    'chick-yellow': { count: 3, obtainedAt: 10 },
+    'cat-black': { count: 1, obtainedAt: 10 },
+    'hamster-hula': kept,
+    'cat-scarf': 'broken',
+  });
+  const changed = [];
+  const off = eventBus.on('collection:changed', ({ collection: c }) => changed.push(c));
+  const result = collection.pruneRetired();
+  off();
+  assert.deepEqual(result, { ok: true, removed: ['chick-yellow', 'cat-black', 'cat-scarf'] });
+  assert.deepEqual(load('collection', {}), { 'hamster-hula': kept });
+  assert.deepEqual(changed, [{ 'hamster-hula': kept }]);
+});
+
+test('pruneRetired: 지울 게 없으면 저장하지 않는다', () => {
+  collection.addDoll('hamster-hula');
+  let saves = 0;
+  const off = eventBus.on('collection:changed', () => saves++);
+  assert.deepEqual(collection.pruneRetired(), { ok: true, removed: [] });
+  off();
+  assert.equal(saves, 0);
 });
 
 test('저장 실패 시 ok=false, collection:error 발생', () => {
