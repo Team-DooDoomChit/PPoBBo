@@ -8,8 +8,8 @@ export const MACHINES = [
     id: 'bear',
     name: '인어섬 시리즈',
     price: 100,
-    color: 0xff4fa3,
-    accent: 0xffd23f,
+    color: 0xf4b6cf, // 파스텔 분홍
+    accent: 0xffe2a6, // 파스텔 노랑
     position: [-0.9, 0, -1.3],
     modelUrl: null, // 예: '/models/claw-machine-bear.glb'
   },
@@ -17,8 +17,8 @@ export const MACHINES = [
     id: 'bunny',
     name: '치이카와 겨울 시리즈',
     price: 100,
-    color: 0x3de0ff,
-    accent: 0xff4fa3,
+    color: 0xa9d8ee, // 파스텔 하늘
+    accent: 0xf7c1d4, // 파스텔 분홍
     position: [0.9, 0, -1.3],
     modelUrl: null, // 예: '/models/claw-machine-bunny.glb'
   },

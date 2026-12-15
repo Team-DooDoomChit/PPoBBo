@@ -49,7 +49,7 @@ export function createTextTexture(text, { color = '#ffffff', glow = '#ff4fa3', b
 }
 
 /** 오락실 바닥용 체크무늬 텍스처 */
-export function createCheckerTexture(colorA = '#241a45', colorB = '#1a1233', repeat = 10) {
+export function createCheckerTexture(colorA = '#fbf4ea', colorB = '#ece3f5', repeat = 10) {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
