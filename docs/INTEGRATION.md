@@ -109,6 +109,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | 이벤트 | payload | 처리 |
 | --- | --- | --- |
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
+| `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
 | `input:select-machine` | `{ machineId }` | 선택 화면에서 해당 기계 선택 |
@@ -134,6 +135,7 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `cancelNightShift(sessionId)` | – (모달을 중간에 닫으면 호출) | #12 |
 | `getCollection()` | `{ [dollId]: { count, obtainedAt } }` | #13 |
 | `addDoll(dollId)` | – | #13 |
+| `getPity(machineId)` | `{ machineId, failures, bonus }` (연속 실패, grip 보정값) | #87 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.
 - 현재 `doll:won → addDoll` 구독은 `gameApi.js` 하단에 있습니다. #13에서 저장 모듈이 직접 구독하도록 옮기면 이 줄은 삭제합니다.
