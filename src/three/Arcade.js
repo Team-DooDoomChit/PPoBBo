@@ -5,10 +5,12 @@ import { MysteryMachine } from './MysteryMachine.js';
 import { setupLighting } from './Lighting.js';
 import { MACHINES } from '../data/machines.js';
 import { MACHINE_SPEC } from './machineSpec.js';
+import { VIEW_HALF_ANGLE } from './SceneManager.js';
 
+// 오락실 전체 시점: 기계들이 화면을 꽉 채우도록 가까이 (바깥쪽 준비 중 기계는 가장자리에서 살짝 잘린다)
 const OVERVIEW = {
-  position: new THREE.Vector3(0, 2.4, 4.2),
-  target: new THREE.Vector3(0, 1.1, -1.2),
+  position: new THREE.Vector3(0, 2.05, 2.5),
+  target: new THREE.Vector3(0, 1.2, -1.5),
 };
 
 // 아직 준비 중인 장식용 기계 (플레이 불가). 진짜 기계(x ±0.9) 양옆과 바깥에 늘어놓아 오락실을 채운다
@@ -21,8 +23,14 @@ const MYSTERY_MACHINES = [
 
 // 기계 클로즈업 시점 (기계 위치 기준 오프셋)
 const FOCUS = {
-  position: new THREE.Vector3(0, 1.7, 1.85),
+  position: new THREE.Vector3(0, 1.62, 1.6),
   target: new THREE.Vector3(0, 1.25, 0),
+};
+
+// 기계 선택 화면의 미리보기 시점 (기계 위치 기준 오프셋)
+const PREVIEW = {
+  position: new THREE.Vector3(0, 1.5, 2.15),
+  target: new THREE.Vector3(0, 1.2, 0),
 };
 
 /**
@@ -57,7 +65,7 @@ export class Arcade {
   }
 
   /**
-   * 게임 중 기계 주위를 360도 돌면 카메라가 옆 기계 안으로 들어갈 수 있다.
+   * 게임 중 기계 옆으로 돌면(좌우 ±90°) 카메라가 옆 기계 안으로 들어갈 수 있다.
    * 그때는 그 기계를 숨겨 시야를 가리지 않게 한다.
    */
   #hideMachinesAroundCamera() {
@@ -91,8 +99,8 @@ export class Arcade {
     const machine = this.machines.get(id);
     const base = machine.group.position;
     await this.sm.moveCamera(
-      base.clone().add(new THREE.Vector3(0, 1.6, 2.6)),
-      base.clone().add(new THREE.Vector3(0, 1.2, 0)),
+      base.clone().add(PREVIEW.position),
+      base.clone().add(PREVIEW.target),
       duration,
     );
   }
@@ -105,12 +113,12 @@ export class Arcade {
     const target = base.clone().add(FOCUS.target);
     this.sm.setControlLimits({
       minDistance: 1.0,
-      maxDistance: 2.6,
+      maxDistance: 2.3,
       minPolarAngle: 0.5,
       maxPolarAngle: Math.PI / 2 - 0.1,
-      // 좌우는 제한 없이 360도 (고개·마우스로 기계 뒤쪽 인형까지 볼 수 있게)
-      minAzimuthAngle: -Infinity,
-      maxAzimuthAngle: Infinity,
+      // 좌우는 정면 기준 ±90°까지만 (기계 옆면까지는 보이고, 뒤로 돌아가지는 않는다)
+      minAzimuthAngle: -VIEW_HALF_ANGLE,
+      maxAzimuthAngle: VIEW_HALF_ANGLE,
     });
     await this.sm.moveCamera(base.clone().add(FOCUS.position), target, duration);
   }
