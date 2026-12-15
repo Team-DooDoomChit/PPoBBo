@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { classifyHand, fingerState, handAnchors, handTilt, handIsFlat } from '../../src/motion/handGestures.js';
+import { classifyHand, fingerState, handAnchors, handTilt, handIsFlat, handScale } from '../../src/motion/handGestures.js';
 import { OneEuroFilter, BoolDebouncer } from '../../src/motion/filters.js';
 import { HandTracker } from '../../src/motion/HandTracker.js';
 import { makeHand, POSES, NO_HAND } from './handFixtures.js';
@@ -181,6 +181,31 @@ test('트래커: 세운 손·처진 손·주먹으로 내리면 isPush 아님 (�
 test('트래커: 천천히 내리면 isPush 아님', () => {
   const ys = Array.from({ length: 30 }, (_, i) => 0.3 + i * 0.01);
   assert.ok(!pushed(new HandTracker(), pushFrames(POSES.open, FLAT, ys)).includes(true));
+});
+
+test('트래커: 누르는 도중 한 프레임 손을 놓치거나 주먹처럼 보여도 isPush (#136)', () => {
+  const lost = pushFrames(POSES.open, FLAT);
+  lost[2] = NO_HAND;
+  assert.ok(pushed(new HandTracker(), lost).includes(true), '손 놓침');
+  const fist = pushFrames(POSES.open, FLAT);
+  fist[2] = makeHand(POSES.fist, { x: 0.3, y: 0.38 }, 2, FLAT);
+  assert.ok(pushed(new HandTracker(), fist).includes(true), '자세 흔들림');
+});
+
+test('트래커: 누르다 손을 세우면 인식되지 않은 이유가 meter에 남는다 (#136)', () => {
+  const t = new HandTracker();
+  const frames = [
+    ...pushFrames(POSES.open, FLAT, [0.3, 0.35]),
+    ...pushFrames(POSES.open, {}, [0.4, 0.45, 0.5, 0.55, 0.6]),
+  ];
+  frames.forEach((f, i) => t.update(f, i / 30));
+  assert.equal(t.meter(7 / 30).pushMiss, 'not-flat');
+});
+
+test('손 크기: 카메라에서 멀어 작게 보이면 작다', () => {
+  const near = handScale(makeHand(POSES.open, { x: 0.5, y: 0.5 }, 2, FLAT).landmarks[0]);
+  const far = handScale(makeHand(POSES.open, { x: 0.5, y: 0.5 }, 1, FLAT).landmarks[0]);
+  assert.ok(near > 0 && Math.abs(far - near / 2) < 1e-9, `near=${near} far=${far}`);
 });
 
 test('트래커: 누른 직후 손이 화면 밖으로 나가도 isPush가 잠깐 유지된다', () => {

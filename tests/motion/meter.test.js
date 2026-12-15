@@ -43,7 +43,7 @@ test('SlamDetector.cooldown: 인식 직후 1에서 쿨다운이 끝나면 0', ()
 
 test('HandTracker.meter: 처음엔 OK 진행도·누르기 쿨다운 모두 0', () => {
   const tracker = new HandTracker();
-  assert.deepEqual(tracker.meter(0), { okProgress: 0, pushCooldown: 0 });
+  assert.deepEqual(tracker.meter(0), { okProgress: 0, pushCooldown: 0, pushMiss: null });
   assert.equal(HAND_DEFAULTS.okOnMs, 250); // 게이지 링이 이 시간 동안 찬다
 });
 
