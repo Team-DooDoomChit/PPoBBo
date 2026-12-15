@@ -110,6 +110,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | --- | --- | --- |
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
 | `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
+| `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
 | `input:select-machine` | `{ machineId }` | 선택 화면에서 해당 기계 선택 |
