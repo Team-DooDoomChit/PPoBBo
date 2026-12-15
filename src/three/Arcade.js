@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ArcadeRoom } from './ArcadeRoom.js';
 import { ClawMachine } from './ClawMachine.js';
+import { MysteryMachine } from './MysteryMachine.js';
 import { setupLighting } from './Lighting.js';
 import { MACHINES } from '../data/machines.js';
 import { MACHINE_SPEC } from './machineSpec.js';
@@ -9,6 +10,14 @@ const OVERVIEW = {
   position: new THREE.Vector3(0, 2.4, 4.2),
   target: new THREE.Vector3(0, 1.1, -1.2),
 };
+
+// 아직 준비 중인 장식용 기계 (플레이 불가). 진짜 기계(x ±0.9) 양옆과 바깥에 늘어놓아 오락실을 채운다
+const MYSTERY_MACHINES = [
+  { id: 'mystery-1', color: 0xd9c9f3, accent: 0xb39ae3, position: [-4.3, 0, -2.9], rotationY: 0.55 },
+  { id: 'mystery-2', color: 0xbfe5d6, accent: 0x86cdb2, position: [-2.65, 0, -1.75], rotationY: 0.25 },
+  { id: 'mystery-3', color: 0xf9d2b8, accent: 0xf0a983, position: [2.65, 0, -1.75], rotationY: -0.25 },
+  { id: 'mystery-4', color: 0xf8e6a8, accent: 0xe9c55f, position: [4.3, 0, -2.9], rotationY: -0.55 },
+];
 
 // 기계 클로즈업 시점 (기계 위치 기준 오프셋)
 const FOCUS = {
@@ -28,6 +37,7 @@ export class Arcade {
     this.room = new ArcadeRoom();
     this.lights = setupLighting(sceneManager.scene);
     this.machines = new Map(MACHINES.map((config) => [config.id, new ClawMachine(config)]));
+    this.mysteryMachines = MYSTERY_MACHINES.map((config) => new MysteryMachine(config));
     this.focusedMachine = null;
 
     sceneManager.scene.add(this.room.group);
@@ -35,10 +45,15 @@ export class Arcade {
       sceneManager.scene.add(m.group);
       m.loadExternalModel();
     });
+    this.mysteryMachines.forEach((m) => sceneManager.scene.add(m.group));
 
     sceneManager.camera.position.copy(OVERVIEW.position);
     sceneManager.controls.target.copy(OVERVIEW.target);
-    sceneManager.onUpdate(() => this.#hideMachinesAroundCamera());
+    sceneManager.onUpdate((dt, time) => {
+      this.#hideMachinesAroundCamera();
+      this.mysteryMachines.forEach((m) => m.update(time));
+      this.room.update(dt);
+    });
   }
 
   /**
@@ -48,7 +63,7 @@ export class Arcade {
   #hideMachinesAroundCamera() {
     const cam = this.sm.camera.position;
     const reach = Math.max(MACHINE_SPEC.width, MACHINE_SPEC.depth) / 2 + 0.25; // 기계 반폭 + 이만큼 가까우면 숨긴다
-    this.machines.forEach((m) => {
+    [...this.machines.values(), ...this.mysteryMachines].forEach((m) => {
       const p = m.group.position;
       const inside =
         this.focusedMachine &&
@@ -66,7 +81,8 @@ export class Arcade {
   /** 오락실 전체 시점 */
   async focusOverview(duration = 1.2) {
     this.focusedMachine = null;
-    this.sm.setControlLimits({ minDistance: 2, maxDistance: 7 });
+    // 너무 멀리 빼면 앞벽 밖으로 나가므로 5m까지만
+    this.sm.setControlLimits({ minDistance: 2, maxDistance: 5 });
     await this.sm.moveCamera(OVERVIEW.position, OVERVIEW.target, duration);
   }
 
