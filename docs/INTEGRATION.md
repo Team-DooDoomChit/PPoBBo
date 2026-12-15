@@ -30,7 +30,7 @@ inputState.reset('motion'); // 손을 놓쳤을 때: 모션 입력값만 초기�
 | `pointer` | `{ x, y }` 0~1 또는 `null` | 손 위치 (화면 정규화, **좌우 반전 처리된 값**, 좌상단 원점) | 현재 쓰는 곳 없음 (#34에서 손 커서 제거) |
 | `headYaw` | 라디안 | 오른쪽으로 돌리면 + | 게임: 약 0.25rad를 넘는 순간 그 방향으로 시점 45° 넘기기. 계속 돌려도 더 돌지 않고, 0.1rad 안으로 돌아와야 다음 넘기기 (#34) |
 | `headPitch` | 라디안 | 위를 보면 + | 현재 쓰는 곳 없음 (#34) |
-| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`) | 선택: 값이 바뀌면 해당 기계 선택 |
+| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`/`'armor'`/`'mermaid'`) | 선택: 값이 바뀌면 해당 기계 선택 |
 
 - `update(partial, source)`의 `source` 기본값은 `'motion'`입니다. **입력원마다 값을 따로 저장하고 합쳐서** 읽기 때문에 키보드와 모션이 서로 덮어쓰지 않습니다.
   - `joystickX/Y`: 입력원 값의 합(-1~1) · `isFist`/`isPointing`/`isPinching`/`isOk`: 하나라도 true면 true · `pointer`/`headYaw`/`headPitch`/`gazeTarget`: 값이 있는 입력원 중 가장 최근 것
@@ -102,7 +102,8 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `claw:grab` | `{ machineId, success, dollId, chance, round }` | 집기 시도 결과 |
 | `claw:slip` | `{ machineId, dollId, round }` | 운반 중 인형이 미끄러짐 |
 | `claw:round-end` | `{ machineId, round }` | 한 판 종료. `claw:*`의 `round` = 진행 중인 판 번호 (모든 기계에서 겹치지 않음, 판이 없으면 `null`) |
-| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`) |
+| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`). 배경음도 이걸로 바뀜 (#83) |
+| `ui:modal-opened` | `{ title }` | 모달이 열림 (효과음 #83) |
 
 ### 입력·게임 로직이 발행 → 3D·UI가 처리하는 이벤트
 
@@ -111,7 +112,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
 | `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
 | `shards:changed` | `{ shards }` | 도감 화면 조각 수 갱신 (#91) |
-| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기를 바로 반영 (#95) |
+| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기, 음소거·음량(#83)을 바로 반영 (#95) |
 | `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
@@ -145,7 +146,7 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `getShardRates()` | `{ dismantle: { [rarity]: n }, exchange: { [rarity]: n } }` | #91 |
 | `dismantleDoll(dollId, amount = 1)` | `{ ok, gained, shards, count }` / `{ ok: false, reason }` (1개는 남김) | #91 |
 | `exchangeDoll(dollId)` | `{ ok, cost, shards, entry }` / `{ ok: false, reason }` (미보유 인형만) | #91 |
-| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition }` (읽기 전용) | #95 |
+| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition, soundMuted, bgmVolume, sfxVolume }` (읽기 전용) | #95, 소리 #83 |
 | `updateSettings(partial)` / `resetSettings()` | `{ ok, settings }` / `{ ok: false, reason: 'save-failed', settings }` | #95 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.

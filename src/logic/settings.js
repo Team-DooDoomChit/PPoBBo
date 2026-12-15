@@ -14,6 +14,9 @@ import { load, save, onExternalChange } from './storage.js';
  *   headTurn        고개를 돌려 시점 넘기기
  *   cameraVisible   게임 중 "내 모습" 카메라 창·모션 게이지 보이기 (V 키와 같다)
  *   cameraPosition  카메라 창 위치 ('left' | 'right', 아래쪽)
+ *   soundMuted      모든 소리 끄기 (#83, 상단 바 🔊 버튼과 같다)
+ *   bgmVolume       배경음 음량 (%)
+ *   sfxVolume       효과음 음량 (%)
  */
 export const SETTINGS_DEFAULTS = Object.freeze({
   controlHand: 'right',
@@ -22,11 +25,16 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   headTurn: true,
   cameraVisible: true,
   cameraPosition: 'left',
+  soundMuted: false,
+  bgmVolume: 40,
+  sfxVolume: 70,
 });
 
 export const SETTINGS_LIMITS = Object.freeze({
   joystickAngle: Object.freeze({ min: 15, max: 40, step: 1 }),
   deadzone: Object.freeze({ min: 0, max: 40, step: 5 }),
+  bgmVolume: Object.freeze({ min: 0, max: 100, step: 10 }),
+  sfxVolume: Object.freeze({ min: 0, max: 100, step: 10 }),
 });
 
 const KEY = 'settings';
@@ -40,7 +48,7 @@ export function normalizeSettings(raw) {
   for (const [key, { min, max }] of Object.entries(SETTINGS_LIMITS)) {
     if (Number.isFinite(src[key])) out[key] = Math.min(max, Math.max(min, Math.round(src[key])));
   }
-  for (const key of ['headTurn', 'cameraVisible']) if (typeof src[key] === 'boolean') out[key] = src[key];
+  for (const key of ['headTurn', 'cameraVisible', 'soundMuted']) if (typeof src[key] === 'boolean') out[key] = src[key];
   return Object.freeze(out);
 }
 

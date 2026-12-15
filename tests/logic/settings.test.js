@@ -80,3 +80,14 @@ test('저장에 실패하면 바꾸지 않는다', () => {
   assert.equal(r.reason, 'save-failed');
   assert.equal(settings.get().controlHand, 'right');
 });
+
+test('소리 설정 (#83): 음소거는 켜기/끄기, 음량은 0~100%로 잘라서 저장', () => {
+  assert.equal(SETTINGS_DEFAULTS.soundMuted, false);
+  settings.update({ soundMuted: true, bgmVolume: 140, sfxVolume: -3 });
+  settings.reload();
+  assert.equal(settings.get().soundMuted, true);
+  assert.equal(settings.get().bgmVolume, 100);
+  assert.equal(settings.get().sfxVolume, 0);
+  settings.update({ soundMuted: 'yes' });
+  assert.equal(settings.get().soundMuted, SETTINGS_DEFAULTS.soundMuted);
+});
