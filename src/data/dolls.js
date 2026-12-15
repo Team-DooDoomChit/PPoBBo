@@ -18,6 +18,19 @@ export const DOLLS = [
   { id: 'shisa-hula', name: '인어섬 시사', machineId: 'bear', type: 'hulaShisa', rarity: 'common', color: 0xfaf0cc, sub: 0xf5a23f },
   { id: 'kurimanju-hula', name: '인어섬 밤만쥬', machineId: 'bear', type: 'hulaKurimanju', rarity: 'common', color: 0xf6d3b7, sub: 0x6f4831 },
 
+  // 갑옷씨 시리즈 (기계 id 'armor'): 투구를 쓴 작은 기사 인형. color = 갑옷, sub = 이음매·허리띠
+  { id: 'knight-pouch', name: '파우치 갑옷씨', machineId: 'armor', type: 'knightPouch', rarity: 'common', color: 0xc9ccd3, sub: 0x9fa3ad },
+  { id: 'knight-plain', name: '갈색 갑옷씨', machineId: 'armor', type: 'knightPlain', rarity: 'common', color: 0xb8aea8, sub: 0x938882 },
+  { id: 'knight-cloth', name: '두건 갑옷씨', machineId: 'armor', type: 'knightCloth', rarity: 'common', color: 0xe3d77e, sub: 0xbfb25a },
+  // 갑옷 시사: 인어섬 시사에 연두 갑옷. color = 몸, sub = 갑옷
+  { id: 'shisa-armor', name: '갑옷 시사', machineId: 'armor', type: 'knightShisa', rarity: 'common', color: 0xfaf0cc, sub: 0xcfd59e },
+
+  // 인어 시리즈 (기계 id 'mermaid'): 세이렌(레어, 다른 인형보다 훨씬 크다) · 아기 인어 · 한잎이 · 두잎이
+  { id: 'mermaid-big', name: '세이렌', machineId: 'mermaid', type: 'bigMermaid', rarity: 'rare', color: 0xfbfbfc, sub: 0xc75a3c },
+  { id: 'mermaid-small', name: '아기 인어', machineId: 'mermaid', type: 'smallMermaid', rarity: 'common', color: 0xfbfbfc, sub: 0xc75a3c },
+  { id: 'leaf-one', name: '한잎이', machineId: 'mermaid', type: 'leafOne', rarity: 'common', color: 0x9a8787, sub: 0x5b3b36 },
+  { id: 'leaf-two', name: '두잎이', machineId: 'mermaid', type: 'leafTwo', rarity: 'common', color: 0x9a8787, sub: 0x5b3b36 },
+
   // modelUrl에 public/models 의 .glb 경로를 넣으면 그 모델로 교체된다 (예: '/models/keychain-bunny.glb')
   { id: 'bunny-scarf', name: '호빵 우사기', machineId: 'bunny', type: 'keychainBunny', rarity: 'common', color: 0xf7e4d8, sub: 0xf3a9b8, modelUrl: null },
   { id: 'cat-scarf', name: '호빵 하치와레', machineId: 'bunny', type: 'keychainCat', rarity: 'common', color: 0xf7f8fc, sub: 0x8badea, modelUrl: null },
