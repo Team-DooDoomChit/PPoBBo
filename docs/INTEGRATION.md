@@ -30,7 +30,7 @@ inputState.reset('motion'); // 손을 놓쳤을 때: 모션 입력값만 초기�
 | `pointer` | `{ x, y }` 0~1 또는 `null` | 손 위치 (화면 정규화, **좌우 반전 처리된 값**, 좌상단 원점) | 현재 쓰는 곳 없음 (#34에서 손 커서 제거) |
 | `headYaw` | 라디안 | 오른쪽으로 돌리면 + | 게임: 약 0.25rad를 넘는 순간 그 방향으로 시점 45° 넘기기. 계속 돌려도 더 돌지 않고, 0.1rad 안으로 돌아와야 다음 넘기기 (#34) |
 | `headPitch` | 라디안 | 위를 보면 + | 현재 쓰는 곳 없음 (#34) |
-| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`) | 선택: 값이 바뀌면 해당 기계 선택 |
+| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`/`'armor'`/`'mermaid'`) | 선택: 값이 바뀌면 해당 기계 선택 |
 
 - `update(partial, source)`의 `source` 기본값은 `'motion'`입니다. **입력원마다 값을 따로 저장하고 합쳐서** 읽기 때문에 키보드와 모션이 서로 덮어쓰지 않습니다.
   - `joystickX/Y`: 입력원 값의 합(-1~1) · `isFist`/`isPointing`/`isPinching`/`isOk`: 하나라도 true면 true · `pointer`/`headYaw`/`headPitch`/`gazeTarget`: 값이 있는 입력원 중 가장 최근 것

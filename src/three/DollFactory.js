@@ -9,6 +9,10 @@ import { buildHulaMomonga } from './dolls/hulaMomonga.js';
 import { buildHulaRakko } from './dolls/hulaRakko.js';
 import { buildHulaShisa } from './dolls/hulaShisa.js';
 import { buildHulaKurimanju } from './dolls/hulaKurimanju.js';
+import { buildKnightCloth, buildKnightPlain, buildKnightPouch } from './dolls/armorDolls.js';
+import { buildKnightShisa } from './dolls/armorShisa.js';
+import { buildBigMermaid, buildSmallMermaid } from './dolls/mermaidDolls.js';
+import { buildLeafOne, buildLeafTwo } from './dolls/leafDolls.js';
 
 /**
  * 인형 3D 모델(절차적) 생성.
@@ -95,6 +99,14 @@ builders.hulaMomonga = buildHulaMomonga; // #65
 builders.hulaRakko = buildHulaRakko;
 builders.hulaShisa = buildHulaShisa;
 builders.hulaKurimanju = buildHulaKurimanju;
+builders.knightPouch = buildKnightPouch;
+builders.knightPlain = buildKnightPlain;
+builders.knightCloth = buildKnightCloth;
+builders.knightShisa = buildKnightShisa;
+builders.bigMermaid = buildBigMermaid;
+builders.smallMermaid = buildSmallMermaid;
+builders.leafOne = buildLeafOne;
+builders.leafTwo = buildLeafTwo;
 
 // 인형 종류별로 합쳐 둔 부품 지오메트리 (같은 종류 인형끼리 공유, 해제하지 않음)
 const mergedParts = new Map();

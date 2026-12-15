@@ -48,7 +48,8 @@ export function preloadDollModels(dolls) {
 }
 
 export function getDollThumbnail(doll, size = 256) {
-  if (thumbCache.has(doll.id)) return thumbCache.get(doll.id);
+  const key = `${doll.id}:${size}`; // 크기마다 따로 (포스터는 더 큰 사진을 쓴다)
+  if (thumbCache.has(key)) return thumbCache.get(key);
   // .glb가 아직 로드 전이면 절차적 모델로 임시 썸네일을 그리되 캐시하지 않는다 (다음에 다시 그림)
   const pending = Boolean(doll.modelUrl) && !peekModel(doll.modelUrl);
   if (pending) loadModel(doll.modelUrl);
@@ -70,7 +71,7 @@ export function getDollThumbnail(doll, size = 256) {
   thumbStage.scene.remove(mesh);
   disposeDollMesh(mesh); // 이미지로 남겼으니 GPU 리소스는 바로 해제
 
-  if (!pending) thumbCache.set(doll.id, url);
+  if (!pending) thumbCache.set(key, url);
   return url;
 }
 

@@ -16,11 +16,13 @@ import {
  * 같은 재질의 부품은 처음 한 번만 합쳐 모든 인형이 공유한다. 몸 색(fur)만 인형마다 다르다.
  */
 
-const { head: HEAD } = standardHead();
+// 머리: 볼 아래(얼굴·턱)는 표준 머리와 같고 윗머리만 낮춘다 (사진처럼 이마가 좁게). 갑옷 시사도 이 머리를 쓴다
+const { head: HEAD } = standardHead({ topScale: 0.85 });
+export const SHISA_HEAD = HEAD;
 const BODY_DEPTH = 0.75; // 몸통·치마 앞뒤 두께 / 좌우 폭 (다른 인어섬 인형과 같다)
 
 const mat = (color, roughness = 0.9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-const MAT = {
+export const SHISA_MAT = {
   mane: mat(0xf5a23f, 0.95), // 주황 갈기 (털)
   maneDeep: mat(0xe0812a, 0.95), // 갈기 소용돌이 홈
   brow: mat(0xe2914f, 0.8), // 주황빛 황갈색 눈썹
@@ -106,12 +108,16 @@ function maneLobe() {
   return { fluff, groove };
 }
 
-function buildMane() {
+/**
+ * @param {number} [count] 아래부터 몇 개를 만들지 (갑옷 시사는 맨 위 뭉치가 투구에 가려 2개)
+ * @param {object} [head] 붙일 머리 (갑옷 시사는 윗머리가 다른 머리). 높이는 인어섬 시사 머리 기준 그대로다
+ */
+export function buildMane(count = MANE.lobes.length, head = HEAD) {
   const fluff = [];
   const grooves = [];
   for (const sx of [-1, 1]) {
-    for (const { t, scale } of MANE.lobes) {
-      const { point, normal } = HEAD.ringPoint(HEAD.at(t), sx * MANE.angle, MANE.lift);
+    for (const { t, scale } of MANE.lobes.slice(0, count)) {
+      const { point, normal } = head.ringPoint(HEAD.at(t), sx * MANE.angle, MANE.lift);
       // 지역 좌표 → 머리 옆: z는 바깥(법선), y는 위, x는 둘레 방향 앞쪽 (양쪽 모두 작은 끝이 앞쪽 위로 말린다)
       const out = normal.clone().normalize();
       const up = new THREE.Vector3(0, 1, 0).addScaledVector(out, -out.y).normalize();
@@ -150,13 +156,14 @@ const BROW = [
 ];
 const BROW_THICK = 0.0026; // 얼굴에서 솟은 두께
 
-function buildBrows() {
+/** @param {object} [head] 붙일 머리 (얼굴 좌표는 표준 얼굴 그대로) */
+export function buildBrows(head = HEAD) {
   const { px, pt } = standardHead().mapper;
   const parts = [];
   for (const sx of [-1, 1]) {
     for (const [dx, y, rx, ry, tilt] of BROW) {
       const [x, yy] = pt(sx * dx, y);
-      const { point, normal } = HEAD.point(x, yy, 0.0006);
+      const { point, normal } = head.point(x, yy, 0.0006);
       // 표면 방향에 맞춘 뒤, 얼굴 면 안에서 기울인다 (왼쪽 눈썹은 안쪽이 +x라 반대로)
       const quat = new THREE.Quaternion().setFromUnitVectors(Z, normal).multiply(new THREE.Quaternion().setFromAxisAngle(Z, -sx * tilt));
       parts.push(placed(BASE.sphere, { pos: point.toArray(), quat, scale: [px(rx), px(ry), BROW_THICK] }));
@@ -165,9 +172,10 @@ function buildBrows() {
   return mergeAll(parts);
 }
 
-function buildFace() {
-  const { ink, blush } = friendMouthAndBlush();
-  const eyes = standardEyes();
+/** @param {object} [head] 붙일 머리 (얼굴 좌표는 표준 얼굴 그대로) */
+export function buildFace(head = HEAD) {
+  const { ink, blush } = friendMouthAndBlush({ head });
+  const eyes = standardEyes([1, 1], head);
   return { ink: mergeAll([...ink, ...eyes.ink]), white: mergeAll(eyes.white), blush: mergeAll(blush) };
 }
 
@@ -195,15 +203,15 @@ export function buildHulaShisa(group, doll, { fur }) {
   const g = sharedGeometry();
   group.add(
     hulaMesh(g.body, fur),
-    hulaMesh(g.mane.fluff, MAT.mane),
-    hulaMesh(g.mane.grooves, MAT.maneDeep, false),
-    hulaMesh(g.skirt.front, MAT.skirt),
-    hulaMesh(g.skirt.back, MAT.skirtDeep, false),
-    hulaMesh(g.crown.petals, MAT.petal),
-    hulaMesh(g.crown.pearls, MAT.pearl, false),
-    hulaMesh(g.brows, MAT.brow, false),
-    hulaMesh(g.face.ink, MAT.ink, false),
-    hulaMesh(g.face.white, MAT.white, false),
-    hulaMesh(g.face.blush, MAT.blush, false),
+    hulaMesh(g.mane.fluff, SHISA_MAT.mane),
+    hulaMesh(g.mane.grooves, SHISA_MAT.maneDeep, false),
+    hulaMesh(g.skirt.front, SHISA_MAT.skirt),
+    hulaMesh(g.skirt.back, SHISA_MAT.skirtDeep, false),
+    hulaMesh(g.crown.petals, SHISA_MAT.petal),
+    hulaMesh(g.crown.pearls, SHISA_MAT.pearl, false),
+    hulaMesh(g.brows, SHISA_MAT.brow, false),
+    hulaMesh(g.face.ink, SHISA_MAT.ink, false),
+    hulaMesh(g.face.white, SHISA_MAT.white, false),
+    hulaMesh(g.face.blush, SHISA_MAT.blush, false),
   );
 }

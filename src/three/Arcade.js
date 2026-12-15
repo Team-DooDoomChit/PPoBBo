@@ -7,18 +7,18 @@ import { MACHINES } from '../data/machines.js';
 import { MACHINE_SPEC } from './machineSpec.js';
 import { VIEW_HALF_ANGLE } from './SceneManager.js';
 
-// 오락실 전체 시점: 기계들이 화면을 꽉 채우도록 가까이 (바깥쪽 준비 중 기계는 가장자리에서 살짝 잘린다)
+// 오락실 전체 시점: 기계 네 대가 화면을 꽉 채우도록 (바깥쪽 준비 중 기계는 가장자리에서 살짝 잘린다)
 const OVERVIEW = {
-  position: new THREE.Vector3(0, 2.05, 2.5),
+  position: new THREE.Vector3(0, 2.2, 3.7),
   target: new THREE.Vector3(0, 1.2, -1.5),
 };
 
-// 아직 준비 중인 장식용 기계 (플레이 불가). 진짜 기계(x ±0.9) 양옆과 바깥에 늘어놓아 오락실을 채운다
+// 아직 준비 중인 장식용 기계 (플레이 불가). 진짜 기계 네 대(x -1.8 ~ 1.8) 양옆과 바깥에 늘어놓아 오락실을 채운다
 const MYSTERY_MACHINES = [
-  { id: 'mystery-1', color: 0xd9c9f3, accent: 0xb39ae3, position: [-4.3, 0, -2.9], rotationY: 0.55 },
-  { id: 'mystery-2', color: 0xbfe5d6, accent: 0x86cdb2, position: [-2.65, 0, -1.75], rotationY: 0.25 },
-  { id: 'mystery-3', color: 0xf9d2b8, accent: 0xf0a983, position: [2.65, 0, -1.75], rotationY: -0.25 },
-  { id: 'mystery-4', color: 0xf8e6a8, accent: 0xe9c55f, position: [4.3, 0, -2.9], rotationY: -0.55 },
+  { id: 'mystery-1', color: 0xd9c9f3, accent: 0xb39ae3, position: [-5.15, 0, -2.9], rotationY: 0.55 },
+  { id: 'mystery-2', color: 0xbfe5d6, accent: 0x86cdb2, position: [-3.55, 0, -1.75], rotationY: 0.25 },
+  { id: 'mystery-3', color: 0xf9d2b8, accent: 0xf0a983, position: [3.55, 0, -1.75], rotationY: -0.25 },
+  { id: 'mystery-4', color: 0xf8e6a8, accent: 0xe9c55f, position: [5.15, 0, -2.9], rotationY: -0.55 },
 ];
 
 // 기계 클로즈업 시점 (기계 위치 기준 오프셋)
