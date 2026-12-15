@@ -18,13 +18,21 @@ const own = (dollId, n) => {
   for (let i = 0; i < n; i++) collection.addDoll(dollId);
 };
 
-/** key 저장만 실패하는 저장소 (initial: { key: data }로 미리 넣어 둔 값) */
-function useFailingStorage(failKey, initial = {}) {
+/**
+ * 일부 저장이 실패하는 저장소 (initial: { key: data }로 미리 넣어 둔 값)
+ * fail: 항상 실패할 key, 또는 (key, n) => 실패 여부 (n = 그 key를 몇 번째로 저장하는지, 1부터)
+ */
+function useFailingStorage(fail, initial = {}) {
   const map = new Map(Object.entries(initial).map(([k, data]) => [`ppobbo:${k}`, JSON.stringify({ v: 1, data })]));
+  const writes = new Map();
+  const shouldFail = typeof fail === 'function' ? fail : (key) => key === fail;
   useStorageBackend({
     getItem: (k) => (map.has(k) ? map.get(k) : null),
     setItem: (k, v) => {
-      if (k === `ppobbo:${failKey}`) throw new Error('quota');
+      const key = k.replace(/^ppobbo:/, '');
+      const n = (writes.get(key) ?? 0) + 1;
+      writes.set(key, n);
+      if (shouldFail(key, n)) throw new Error('quota');
       map.set(k, String(v));
     },
     removeItem: (k) => map.delete(k),
@@ -112,28 +120,59 @@ test('조각이 바뀌면 shards:changed, 인형 수가 바뀌면 collection:cha
   shards.dismantle('chick-yellow');
   offs.forEach((off) => off());
   assert.deepEqual(seen, [
-    ['shards', DISMANTLE_SHARDS.common],
     ['collection', 1],
+    ['shards', DISMANTLE_SHARDS.common],
   ]);
 });
 
-test('도감 저장에 실패하면 받은 조각을 되돌린다', () => {
-  useFailingStorage('collection', { collection: { 'chick-yellow': { count: 2, obtainedAt: 1, lastObtainedAt: 1 } } });
+const TWO_CHICKS = { 'chick-yellow': { count: 2, obtainedAt: 1, lastObtainedAt: 1 } };
+
+test('분해: 도감 저장에 실패하면 조각을 주지 않는다', () => {
+  useFailingStorage('collection', { collection: TWO_CHICKS });
   assert.deepEqual(shards.dismantle('chick-yellow'), { ok: false, reason: 'save-failed' });
   assert.equal(shards.getShards(), 0);
   assert.equal(collection.getCollection()['chick-yellow'].count, 2);
 });
 
-test('교환한 인형을 도감에 저장하지 못하면 조각을 되돌린다', () => {
+test('분해: 조각 저장에 실패하면 뺀 인형을 되돌린다 (얻은 시각은 그대로)', () => {
+  useFailingStorage('shards', { collection: TWO_CHICKS });
+  assert.deepEqual(shards.dismantle('chick-yellow'), { ok: false, reason: 'save-failed' });
+  assert.equal(shards.getShards(), 0);
+  assert.deepEqual(collection.getCollection()['chick-yellow'], TWO_CHICKS['chick-yellow']);
+});
+
+test('분해: 인형 되돌리기까지 실패해도 조각은 늘지 않는다', (t) => {
+  t.mock.method(console, 'warn', () => {});
+  // 조각 저장은 항상 실패, 도감은 첫 저장(인형 빼기)만 성공
+  useFailingStorage((key, n) => key === 'shards' || (key === 'collection' && n > 1), {
+    collection: { 'chick-yellow': { count: 5, obtainedAt: 1, lastObtainedAt: 1 } },
+  });
+  for (let i = 0; i < 3; i++) assert.equal(shards.dismantle('chick-yellow').ok, false);
+  assert.equal(shards.getShards(), 0);
+  assert.equal(collection.getCollection()['chick-yellow'].count, 4);
+  assert.equal(console.warn.mock.callCount(), 1);
+});
+
+test('교환: 도감 저장에 실패하면 조각을 되돌린다', () => {
   useFailingStorage('collection', { shards: 500 });
   assert.deepEqual(shards.exchange('chick-cotton'), { ok: false, reason: 'save-failed' });
   assert.equal(shards.getShards(), 500);
 });
 
-test('조각 저장에 실패하면 인형을 빼지 않는다', () => {
-  useFailingStorage('shards', { collection: { 'chick-yellow': { count: 2, obtainedAt: 1, lastObtainedAt: 1 } } });
-  assert.deepEqual(shards.dismantle('chick-yellow'), { ok: false, reason: 'save-failed' });
-  assert.equal(collection.getCollection()['chick-yellow'].count, 2);
+test('교환: 조각 저장에 실패하면 인형을 주지 않는다', () => {
+  useFailingStorage('shards', { shards: 500 });
+  assert.deepEqual(shards.exchange('chick-cotton'), { ok: false, reason: 'save-failed' });
+  assert.equal(collection.getCollection()['chick-cotton'], undefined);
+  assert.equal(shards.getShards(), 500);
+});
+
+test('교환: 조각 되돌리기까지 실패해도 인형을 공짜로 얻지 않는다', (t) => {
+  t.mock.method(console, 'warn', () => {});
+  // 도감 저장은 항상 실패, 조각은 첫 저장(차감)만 성공
+  useFailingStorage((key, n) => key === 'collection' || (key === 'shards' && n > 1), { shards: 500 });
+  assert.deepEqual(shards.exchange('chick-cotton'), { ok: false, reason: 'save-failed' });
+  assert.equal(collection.getCollection()['chick-cotton'], undefined);
+  assert.equal(console.warn.mock.callCount(), 1);
 });
 
 test('깨진 조각 값은 0으로 본다', () => {
