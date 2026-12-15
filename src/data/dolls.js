@@ -15,6 +15,8 @@ export const DOLLS = [
   { id: 'bunny-hula', name: '인어섬 우사기', machineId: 'bear', type: 'hulaBunny', rarity: 'common', color: 0xf5ebdf, sub: 0xeec3d2 }, // #59
   { id: 'momonga-hula', name: '인어섬 모몽가', machineId: 'bear', type: 'hulaMomonga', rarity: 'common', color: 0xfafafc, sub: 0xdde8f6 }, // #65
   { id: 'rakko-hula', name: '인어섬 랏코', machineId: 'bear', type: 'hulaRakko', rarity: 'common', color: 0xfbfbfd, sub: 0x2a2a2e },
+  { id: 'shisa-hula', name: '인어섬 시사', machineId: 'bear', type: 'hulaShisa', rarity: 'common', color: 0xfaf0cc, sub: 0xf5a23f },
+  { id: 'kurimanju-hula', name: '인어섬 밤만쥬', machineId: 'bear', type: 'hulaKurimanju', rarity: 'common', color: 0xf6d3b7, sub: 0x6f4831 },
 
   // modelUrl에 public/models 의 .glb 경로를 넣으면 그 모델로 교체된다 (예: '/models/keychain-bunny.glb')
   { id: 'bunny-scarf', name: '호빵 우사기', machineId: 'bunny', type: 'keychainBunny', rarity: 'common', color: 0xf7e4d8, sub: 0xf3a9b8, modelUrl: null },

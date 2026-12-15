@@ -7,6 +7,8 @@ import { buildHulaCat } from './dolls/hulaCat.js';
 import { buildHulaBunny } from './dolls/hulaBunny.js';
 import { buildHulaMomonga } from './dolls/hulaMomonga.js';
 import { buildHulaRakko } from './dolls/hulaRakko.js';
+import { buildHulaShisa } from './dolls/hulaShisa.js';
+import { buildHulaKurimanju } from './dolls/hulaKurimanju.js';
 
 /**
  * 인형 3D 모델(절차적) 생성.
@@ -91,6 +93,8 @@ builders.hulaCat = buildHulaCat; // #53
 builders.hulaBunny = buildHulaBunny; // #59
 builders.hulaMomonga = buildHulaMomonga; // #65
 builders.hulaRakko = buildHulaRakko;
+builders.hulaShisa = buildHulaShisa;
+builders.hulaKurimanju = buildHulaKurimanju;
 
 // 인형 종류별로 합쳐 둔 부품 지오메트리 (같은 종류 인형끼리 공유, 해제하지 않음)
 const mergedParts = new Map();

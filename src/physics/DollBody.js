@@ -34,6 +34,8 @@ const BASE_SPHERES = {
   hulaBunny: SCARF_SPHERES,
   hulaMomonga: SCARF_SPHERES,
   hulaRakko: SCARF_SPHERES,
+  hulaShisa: SCARF_SPHERES,
+  hulaKurimanju: SCARF_SPHERES,
 };
 
 /**
@@ -63,10 +65,19 @@ const EXTRA_SHAPES = {
     { half: [0.054, 0.0056, 0.008], y: 0.0896, z: -0.004 }, // 둥근 귀 두 개 중 머리 위로 나온 부분 0.084 ~ 0.0951 (좌우 끝 ±0.054)
   ],
   hulaRakko: [{ half: [0.067, 0.022, 0.044], y: 0.028 }], // 머리 구보다 넓은 볼 쪽 + 옆의 검은 귀 (좌우 끝 ±0.067, 귀 0.024 ~ 0.047)
+  hulaShisa: [
+    { half: [0.059, 0.022, 0.044], y: 0.028 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.061)
+    { half: [0.077, 0.0355, 0.018], y: 0.0315 }, // 머리 양옆 갈기 3개씩 (좌우 끝 ±0.077, y -0.004 ~ 0.067, 앞뒤 ±0.017)
+    { half: [0.045, 0.0055, 0.009], y: 0.086, z: 0.012 }, // 머리 위로 솟은 뾰족 귀 끝 0.0805 ~ 0.0915 (좌우 끝 ±0.045)
+  ],
+  hulaKurimanju: [
+    { half: [0.059, 0.022, 0.044], y: 0.028 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.061)
+    { half: [0.034, 0.0045, 0.03], y: 0.0815 }, // 표준 머리보다 살짝 높고 둥근 윗머리 + 뚜껑·화관 (위 끝 0.086)
+  ],
 };
 
 // 집게가 붙잡는 높이: 기본은 머리, 호빵 우사기는 귀 아래쪽, 호빵 하치와레·치이카와는 머리 위쪽
-const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058, hulaRakko: 0.058 };
+const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058, hulaRakko: 0.058, hulaShisa: 0.058, hulaKurimanju: 0.058 };
 
 /**
  * 인형 종류별 물리 치수.
