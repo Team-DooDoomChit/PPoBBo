@@ -21,6 +21,8 @@ import { preloadDollModels } from './three/DollPreview.js';
 import { DOLLS } from './data/dolls.js';
 import { inject, track } from '@vercel/analytics';
 import { setupAnalytics } from './integration/analytics.js';
+import { gameApi } from './integration/gameApi.js';
+import { toast } from './ui/toast.js';
 
 // Vercel Web Analytics: 배포된 사이트에서만 방문·페이지 조회와 플레이 이벤트(#104, docs/ANALYTICS.md)를 모은다
 // (쿠키·개인정보·카메라 영상 없음, 로컬 개발에서는 보내지 않음)
@@ -71,6 +73,13 @@ sceneManager.onUpdate((dt) => !isModalOpen() && activeGame?.update(dt));
 
 router.go('main');
 setupModals(hud);
+// 저장소를 쓸 수 없는 브라우저면 새로고침 때 기록이 사라진다고 알린다 (#135)
+if (!gameApi.isStoragePersistent()) {
+  toast('⚠️ 이 브라우저에서는 기록이 저장되지 않아요. 새로고침하면 골드·도감이 사라져요 (시크릿 모드·사이트 데이터 차단을 꺼 주세요)', {
+    type: 'warn',
+    duration: 8000,
+  });
+}
 // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
 const motion = setupMotion();
 
