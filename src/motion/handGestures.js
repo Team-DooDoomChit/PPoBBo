@@ -100,6 +100,16 @@ export function handAnchors(image) {
 }
 
 /**
+ * 화면에 보이는 손 크기 (화면 정규화 좌표, 손바닥 누르기 거리 기준, #136).
+ * 손을 눕히면 손목 → 중지 뿌리가 카메라 쪽을 향해 짧아 보이므로, 손등 너비(검지 뿌리 → 새끼 뿌리)와 큰 쪽을 쓴다.
+ * @param {Array<{x,y}>} image landmarks
+ */
+export function handScale(image) {
+  const d2 = (a, b) => Math.hypot(image[a].x - image[b].x, image[a].y - image[b].y);
+  return Math.max(d2(LM.WRIST, LM.MIDDLE_MCP), d2(LM.INDEX_MCP, LM.PINKY_MCP));
+}
+
+/**
  * 손 기울기 (라디안). 조이스틱을 쥐듯 손을 세웠을 때 0. (#34, #47 조이스틱)
  *
  * 손목 → 중지 뿌리(MCP) 방향이 위(-y)에서 얼마나 기울었는지 본다. 중지가 손의 가운데 축에 가장 가깝다.

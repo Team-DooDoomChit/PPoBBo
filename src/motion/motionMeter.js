@@ -1,3 +1,5 @@
+import { SLAM_MISS } from './slamDetector.js';
+
 /**
  * 모션 인식 상태 게이지에 보여 줄 값. (#84)
  *
@@ -9,7 +11,7 @@
  * @param {'left' | 'right' | null} input.role 조작 손
  * @param {boolean} input.gripping 조이스틱을 쥐고 있는지 (MotionBridge.gripping)
  * @param {{ x: number, y: number }} input.stick 조이스틱 값 (MotionBridge.stick)
- * @param {{ okProgress: number, pushCooldown: number }} [input.meter] HandTracker.meter(t)
+ * @param {{ okProgress: number, pushCooldown: number, pushMiss?: string | null }} [input.meter] HandTracker.meter(t)
  * @returns {{
  *   detected: boolean,
  *   role: 'left' | 'right' | null,
@@ -18,10 +20,12 @@
  *   ok: number,
  *   push: 'fired' | 'cooldown' | 'ready',
  *   pushCooldown: number,
+ *   pushMiss: 'not-flat' | 'lost' | 'too-slow' | 'too-short' | null,
  * }}
  *   ok: OK 사인 진행도 0 ~ 1 (1 = 코인), push: 누르기 인식 순간(fired) / 다시 인식 안 되는 동안(cooldown) / 준비(ready)
+ *   pushMiss: 방금 누르기가 인식되지 않은 이유 (#136, SlamDetector.lastMiss). 손이 안 보이거나 인식되면 null
  */
-export function motionMeter({ hand, role, gripping, stick, meter = { okProgress: 0, pushCooldown: 0 } }) {
+export function motionMeter({ hand, role, gripping, stick, meter = { okProgress: 0, pushCooldown: 0, pushMiss: null } }) {
   const detected = Boolean(hand?.detected);
   const pushCooldown = clamp01(meter.pushCooldown);
   let push = 'ready';
@@ -35,6 +39,7 @@ export function motionMeter({ hand, role, gripping, stick, meter = { okProgress:
     ok: detected ? (hand.isOk ? 1 : clamp01(meter.okProgress)) : 0,
     push,
     pushCooldown,
+    pushMiss: detected && push === 'ready' && SLAM_MISS.includes(meter.pushMiss) ? meter.pushMiss : null,
   };
 }
 

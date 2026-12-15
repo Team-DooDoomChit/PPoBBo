@@ -43,7 +43,7 @@ test('SlamDetector.cooldown: 인식 직후 1에서 쿨다운이 끝나면 0', ()
 
 test('HandTracker.meter: 처음엔 OK 진행도·누르기 쿨다운 모두 0', () => {
   const tracker = new HandTracker();
-  assert.deepEqual(tracker.meter(0), { okProgress: 0, pushCooldown: 0 });
+  assert.deepEqual(tracker.meter(0), { okProgress: 0, pushCooldown: 0, pushMiss: null });
   assert.equal(HAND_DEFAULTS.okOnMs, 250); // 게이지 링이 이 시간 동안 찬다
 });
 
@@ -59,7 +59,7 @@ test('MotionBridge.stick: 마지막으로 보낸 조이스틱 값, 놓으면 0',
 
 test('motionMeter: 손이 안 보이면 모두 꺼짐', () => {
   const m = motionMeter({ hand: null, role: 'right', gripping: true, stick: { x: 1, y: 1 }, meter: { okProgress: 0.5, pushCooldown: 0 } });
-  assert.deepEqual(m, { detected: false, role: null, grip: false, stick: { x: 0, y: 0 }, ok: 0, push: 'ready', pushCooldown: 0 });
+  assert.deepEqual(m, { detected: false, role: null, grip: false, stick: { x: 0, y: 0 }, ok: 0, push: 'ready', pushCooldown: 0, pushMiss: null });
   assert.deepEqual(EMPTY_METER, m);
 });
 
@@ -85,4 +85,14 @@ test('motionMeter: 누르기 인식 순간 fired, 쿨다운 동안 cooldown, 끝
   assert.equal(cool.push, 'cooldown');
   assert.equal(cool.pushCooldown, 0.4);
   assert.equal(motionMeter({ ...base, hand: hand(), meter: { okProgress: 0, pushCooldown: 0 } }).push, 'ready');
+});
+
+test('motionMeter: 누르기가 인식되지 않은 이유는 손이 보이고 준비 상태일 때만 (#136)', () => {
+  const base = { role: 'right', gripping: false, stick: { x: 0, y: 0 } };
+  const miss = (h, meter) => motionMeter({ ...base, hand: h, meter: { okProgress: 0, pushCooldown: 0, ...meter } }).pushMiss;
+  assert.equal(miss(hand(), { pushMiss: 'too-slow' }), 'too-slow');
+  assert.equal(miss(null, { pushMiss: 'too-slow' }), null, '손이 안 보임');
+  assert.equal(miss(hand({ isPush: true }), { pushMiss: 'too-slow' }), null, '방금 인식');
+  assert.equal(miss(hand(), { pushMiss: 'unknown' }), null, '모르는 값');
+  assert.equal(miss(hand(), {}), null);
 });
