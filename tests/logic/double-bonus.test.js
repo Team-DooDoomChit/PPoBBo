@@ -71,7 +71,7 @@ test('이미 지나간 판 번호는 세지 않는다', () => {
 
 test('기계마다 따로 센다', () => {
   win('bear', 1);
-  win('chick', 2);
-  win('chick', 3);
+  win('bunny', 2);
+  win('bunny', 3);
   assert.equal(wallet.getGold(), INITIAL_GOLD);
 });

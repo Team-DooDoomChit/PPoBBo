@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-/** 오락실 전체 조명: 은은한 환경광 + 그림자용 주광 + 네온 포인트 라이트 */
+/** 오락실 전체 조명: 창으로 들어오는 듯한 밝은 환경광 + 그림자용 주광 + 파스텔 포인트 라이트 */
 export function setupLighting(scene) {
-  const hemi = new THREE.HemisphereLight(0x8a7dff, 0x1a0f2e, 0.6);
+  const hemi = new THREE.HemisphereLight(0xfff8f4, 0xe6dcef, 1.05);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xffffff, 1.4);
+  const key = new THREE.DirectionalLight(0xfff6ec, 1.6);
   key.position.set(3, 6, 4);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -18,11 +18,11 @@ export function setupLighting(scene) {
   key.shadow.bias = -0.0005;
   scene.add(key);
 
-  const neonPink = new THREE.PointLight(0xff4fa3, 6, 8, 2);
+  const neonPink = new THREE.PointLight(0xffc4d8, 3, 8, 2);
   neonPink.position.set(-3.5, 2.6, -2);
   scene.add(neonPink);
 
-  const neonCyan = new THREE.PointLight(0x3de0ff, 6, 8, 2);
+  const neonCyan = new THREE.PointLight(0xbfe3ff, 3, 8, 2);
   neonCyan.position.set(3.5, 2.6, -2);
   scene.add(neonCyan);
 

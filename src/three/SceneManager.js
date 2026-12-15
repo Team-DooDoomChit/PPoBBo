@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// 좌우로 돌릴 수 있는 범위: 정면 기준 ±90° (모두 180°). 뒤쪽(입구 쪽)은 보이지 않는다
+export const VIEW_HALF_ANGLE = Math.PI / 2;
 
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -25,10 +29,16 @@ export class SceneManager {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0d0a1f);
-    this.scene.fog = new THREE.Fog(0x0d0a1f, 9, 20);
+    this.scene.background = new THREE.Color(0xdfe9f1);
+    // 창밖 먼 건물이 뿌옇게 흐려지는 대기 원근 (실내는 25m 안이라 영향 없음)
+    this.scene.fog = new THREE.Fog(0xdfe9f1, 30, 170);
+    // 은은한 실내 환경 반사 (기계 유리·금속·광택 바닥이 사실적으로 보이게)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.25;
+    pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 100);
+    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 400);
     this.camera.position.set(0, 2.2, 5.5);
 
     this.controls = new OrbitControls(this.camera, canvas);
@@ -73,8 +83,8 @@ export class SceneManager {
     maxDistance = 8,
     minPolarAngle = 0.2,
     maxPolarAngle = Math.PI / 2 - 0.05,
-    minAzimuthAngle = -Infinity,
-    maxAzimuthAngle = Infinity,
+    minAzimuthAngle = -VIEW_HALF_ANGLE,
+    maxAzimuthAngle = VIEW_HALF_ANGLE,
   } = {}) {
     Object.assign(this.controls, {
       minDistance,
