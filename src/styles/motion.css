@@ -67,6 +67,13 @@
   display: none;
 }
 
+/* 카메라 창을 오른쪽에 두기 (설정 #95): 게이지는 카메라 창 안쪽(왼쪽)에 붙는다 */
+.motion-dock.right {
+  left: auto;
+  right: 16px;
+  flex-direction: row-reverse;
+}
+
 /* ---------- 모션 인식 게이지 (#84) ---------- */
 .motion-gauge {
   display: flex;

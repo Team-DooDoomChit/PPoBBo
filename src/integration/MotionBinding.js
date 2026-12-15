@@ -2,6 +2,7 @@ import { inputState } from '../core/InputState.js';
 import { eventBus } from '../core/EventBus.js';
 import { CLAW_STATE } from '../physics/ClawController.js';
 import { isModalOpen } from '../ui/modal.js';
+import { settings } from '../logic/settings.js';
 
 const SELECT_THRESHOLD = 0.6; // 조이스틱을 이만큼 기울이면 이전/다음 기계
 const JOYSTICK_SMOOTHING = 12;
@@ -100,8 +101,8 @@ export function setupMotionBinding({ sceneManager, arcade, router, getActiveGame
     machine?.setJoystick(joystick.x, joystick.y);
     machine?.setButtonPressed(Boolean(game) && (input.isFist || buttonFlash > 0));
 
-    // 카메라 이동 중이거나 마우스로 드래그 중이면 고개로는 넘기지 않고, 돌던 것도 멈춘다
-    const canTurn = game && !sceneManager.isCameraMoving && !sceneManager.isUserControlling;
+    // 카메라 이동 중이거나 마우스로 드래그 중이면 고개로는 넘기지 않고, 돌던 것도 멈춘다. 설정(#95)에서 끌 수 있다
+    const canTurn = game && settings.get().headTurn && !sceneManager.isCameraMoving && !sceneManager.isUserControlling;
     if (!canTurn) {
       headStep.reset();
       turnLeft = 0;
