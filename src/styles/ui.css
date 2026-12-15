@@ -647,6 +647,17 @@
   .game-panel .controls-hint {
     text-align: right;
   }
+
+  /* 카메라 창을 오른쪽 아래에 두면(설정 #95) 게임 패널은 왼쪽 아래로 */
+  :root[data-cam-position='right'] .game-panel {
+    right: auto;
+    left: 24px;
+    align-items: flex-start;
+  }
+
+  :root[data-cam-position='right'] .game-panel .controls-hint {
+    text-align: left;
+  }
 }
 
 .prize-warn {

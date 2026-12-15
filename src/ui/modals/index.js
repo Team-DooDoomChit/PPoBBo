@@ -3,11 +3,13 @@ import { gameApi } from '../../integration/gameApi.js';
 import { openAttendanceModal } from './AttendanceModal.js';
 import { openChargeModal } from './ChargeModal.js';
 import { openNightShiftModal } from './NightShiftModal.js';
+import { openSettingsModal } from './SettingsModal.js';
 
 const MODALS = {
   attendance: openAttendanceModal,
   charge: openChargeModal,
   nightShift: openNightShiftModal,
+  settings: openSettingsModal,
 };
 
 /**
@@ -18,6 +20,7 @@ export function setupModals(hud) {
   hud.addAction('📅', openAttendanceModal, '출석체크');
   hud.addAction('🌙', openNightShiftModal, '야간 근무');
   hud.addAction('💰 충전', openChargeModal, '골드 충전');
+  hud.addAction('⚙️', openSettingsModal, '설정');
 
   eventBus.on('ui:open-modal', ({ name }) => MODALS[name]?.());
 

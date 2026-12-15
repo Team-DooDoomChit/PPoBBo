@@ -111,6 +111,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
 | `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
 | `shards:changed` | `{ shards }` | 도감 화면 조각 수 갱신 (#91) |
+| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기를 바로 반영 (#95) |
 | `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
@@ -118,7 +119,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `input:coin` | `{ source: 'keyboard' \| 'motion' }` | 게임 화면 코인 투입 (골드 차감 후 라운드 시작) |
 | `game:coin` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 코인이 들어가 판이 시작됨 (분석 이벤트 #104) |
 | `game:drop` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 플레이어가 집게를 내림 (시간 초과로 내려간 경우는 없음, #104) |
-| `ui:open-modal` | `{ name: 'attendance' \| 'charge' \| 'nightShift' }` | 모달 열기 |
+| `ui:open-modal` | `{ name: 'attendance' \| 'charge' \| 'nightShift' \| 'settings' }` | 모달 열기 |
 
 ## 3. 게임 로직: `gameApi` (`src/integration/gameApi.js`)
 
@@ -144,6 +145,8 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `getShardRates()` | `{ dismantle: { [rarity]: n }, exchange: { [rarity]: n } }` | #91 |
 | `dismantleDoll(dollId, amount = 1)` | `{ ok, gained, shards, count }` / `{ ok: false, reason }` (1개는 남김) | #91 |
 | `exchangeDoll(dollId)` | `{ ok, cost, shards, entry }` / `{ ok: false, reason }` (미보유 인형만) | #91 |
+| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition }` (읽기 전용) | #95 |
+| `updateSettings(partial)` / `resetSettings()` | `{ ok, settings }` / `{ ok: false, reason: 'save-failed', settings }` | #95 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.
 - 현재 `doll:won → addDoll` 구독은 `gameApi.js` 하단에 있습니다. #13에서 저장 모듈이 직접 구독하도록 옮기면 이 줄은 삭제합니다.

@@ -196,3 +196,96 @@
   .attend-grid { grid-template-columns: repeat(3, 1fr); }
   .attend-day.bonus { grid-column: span 3; }
 }
+
+/* ---------- 설정 (#95) ---------- */
+.modal-settings .modal-body {
+  align-items: stretch;
+  gap: 10px;
+}
+
+.setting-section {
+  font-weight: normal;
+  font-size: 18px;
+  color: var(--accent-2);
+  margin-top: 6px;
+}
+
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.setting-title {
+  flex: 0 0 96px;
+}
+
+.setting-row .hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.seg {
+  display: inline-flex;
+  border: 2px solid var(--panel-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  font-family: var(--font);
+  font-size: 15px;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  color: var(--text);
+  background: var(--accent);
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.setting-slider {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setting-slider input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.setting-value {
+  min-width: 72px;
+  color: var(--gold);
+}
+
+.setting-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.setting-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.setting-reset {
+  width: 100%;
+  margin-top: 6px;
+}
