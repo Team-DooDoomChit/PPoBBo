@@ -17,6 +17,7 @@ import { inputState } from './core/InputState.js';
 import { setupKeyboardInput } from './integration/KeyboardInput.js';
 import { setupMotionBinding } from './integration/MotionBinding.js';
 import { setupMotion } from './motion/setupMotion.js';
+import { setupSound } from './audio/setupSound.js';
 import { preloadDollModels } from './three/DollPreview.js';
 import { DOLLS } from './data/dolls.js';
 import { inject, track } from '@vercel/analytics';
@@ -71,9 +72,11 @@ sceneManager.onUpdate((dt) => !isModalOpen() && activeGame?.update(dt));
 
 router.go('main');
 setupModals(hud);
+// 배경음·효과음 (#83): 첫 클릭·키 입력 뒤부터 소리가 난다
+const sound = setupSound({ hud, sceneManager, getActiveGame: () => activeGame });
 // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
 const motion = setupMotion();
 
-if (import.meta.env.DEV) window.__ppobbo = { sceneManager, arcade, games, router, eventBus, inputState, motion };
+if (import.meta.env.DEV) window.__ppobbo = { sceneManager, arcade, games, router, eventBus, inputState, motion, sound };
 sceneManager.start();
 eventBus.emit('app:ready');

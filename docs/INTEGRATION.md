@@ -102,7 +102,8 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `claw:grab` | `{ machineId, success, dollId, chance, round }` | 집기 시도 결과 |
 | `claw:slip` | `{ machineId, dollId, round }` | 운반 중 인형이 미끄러짐 |
 | `claw:round-end` | `{ machineId, round }` | 한 판 종료. `claw:*`의 `round` = 진행 중인 판 번호 (모든 기계에서 겹치지 않음, 판이 없으면 `null`) |
-| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`) |
+| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`). 배경음도 이걸로 바뀜 (#83) |
+| `ui:modal-opened` | `{ title }` | 모달이 열림 (효과음 #83) |
 
 ### 입력·게임 로직이 발행 → 3D·UI가 처리하는 이벤트
 
@@ -111,7 +112,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
 | `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
 | `shards:changed` | `{ shards }` | 도감 화면 조각 수 갱신 (#91) |
-| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기를 바로 반영 (#95) |
+| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기, 음소거·음량(#83)을 바로 반영 (#95) |
 | `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
@@ -145,7 +146,7 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `getShardRates()` | `{ dismantle: { [rarity]: n }, exchange: { [rarity]: n } }` | #91 |
 | `dismantleDoll(dollId, amount = 1)` | `{ ok, gained, shards, count }` / `{ ok: false, reason }` (1개는 남김) | #91 |
 | `exchangeDoll(dollId)` | `{ ok, cost, shards, entry }` / `{ ok: false, reason }` (미보유 인형만) | #91 |
-| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition }` (읽기 전용) | #95 |
+| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition, soundMuted, bgmVolume, sfxVolume }` (읽기 전용) | #95, 소리 #83 |
 | `updateSettings(partial)` / `resetSettings()` | `{ ok, settings }` / `{ ok: false, reason: 'save-failed', settings }` | #95 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.
