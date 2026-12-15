@@ -35,7 +35,7 @@ test('치마 속 몸 아랫부분은 안감 안쪽에 들어간다', () => {
   assert.ok(hips.max.y <= SKIRT.waistY + 1e-6 && hips.min.y > lining.min.y - 0.002, '허리에서 치마 끝 바로 위까지');
 });
 
-for (const id of ['hamster-hula', 'cat-hula', 'bunny-hula', 'momonga-hula']) {
+for (const id of ['hamster-hula', 'cat-hula', 'bunny-hula', 'momonga-hula', 'rakko-hula']) {
   test(`${id}: 치마 속이 몸으로 채워져 있다 (허리 아래에도 몸이 있다)`, () => {
     const doll = createDollMesh(getDoll(id));
     doll.updateMatrixWorld(true);
