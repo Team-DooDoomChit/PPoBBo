@@ -110,6 +110,7 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | --- | --- | --- |
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
 | `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
+| `shards:changed` | `{ shards }` | 도감 화면 조각 수 갱신 (#91) |
 | `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
@@ -137,6 +138,10 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `getCollection()` | `{ [dollId]: { count, obtainedAt } }` | #13 |
 | `addDoll(dollId)` | – | #13 |
 | `getPity(machineId)` | `{ machineId, failures, bonus }` (연속 실패, grip 보정값) | #87 |
+| `getShards()` | `number` (인형 조각 수) | #91 |
+| `getShardRates()` | `{ dismantle: { [rarity]: n }, exchange: { [rarity]: n } }` | #91 |
+| `dismantleDoll(dollId, amount = 1)` | `{ ok, gained, shards, count }` / `{ ok: false, reason }` (1개는 남김) | #91 |
+| `exchangeDoll(dollId)` | `{ ok, cost, shards, entry }` / `{ ok: false, reason }` (미보유 인형만) | #91 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.
 - 현재 `doll:won → addDoll` 구독은 `gameApi.js` 하단에 있습니다. #13에서 저장 모듈이 직접 구독하도록 옮기면 이 줄은 삭제합니다.

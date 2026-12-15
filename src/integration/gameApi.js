@@ -3,6 +3,7 @@ import { attendance } from '../logic/attendance.js';
 import { nightShift } from '../logic/nightShift.js';
 import { collection } from '../logic/collection.js';
 import { pity } from '../logic/pity.js';
+import { shards } from '../logic/shards.js';
 import '../logic/doubleBonus.js'; // 더블 보너스(#93): doll:won을 구독해 골드를 준다
 
 /**
@@ -18,6 +19,7 @@ import '../logic/doubleBonus.js'; // 더블 보너스(#93): doll:won을 구독�
  *   collection:error    { dollId, reason }  획득한 인형 저장 실패 (저장 공간 부족 등)
  *   pity:changed        { machineId, failures, bonus }  기계별 연속 실패·집게 힘 보정이 바뀔 때 (#87)
  *   bonus:multi         { machineId, count, bonus, ok }  한 판에 두 개 이상 얻어 보너스 골드를 받을 때 (#93)
+ *   shards:changed      { shards }      인형 조각 수가 바뀔 때 (#91)
  */
 export const gameApi = {
   // ---------- 골드 / 충전 (#11) ----------
@@ -70,6 +72,25 @@ export const gameApi = {
 
   /** @returns {{ machineId, failures: number, bonus: number }} bonus > 0이면 집게 힘이 올라간 상태 */
   getPity: (machineId) => pity.get(machineId),
+
+  // ---------- 중복 인형 분해·조각 교환 (#91) ----------
+
+  getShards: () => shards.getShards(),
+
+  /** @returns {{ dismantle: { [rarity]: number }, exchange: { [rarity]: number } }} 등급별 분해 보상·교환 비용 */
+  getShardRates: () => shards.getRates(),
+
+  /**
+   * 중복 인형 분해 (1개는 남긴다)
+   * @returns {{ ok: true, gained, shards, count } | { ok: false, reason: 'not-owned' | 'last-doll' | 'save-failed' | ... }}
+   */
+  dismantleDoll: (dollId, amount = 1) => shards.dismantle(dollId, amount),
+
+  /**
+   * 조각으로 아직 없는 인형 얻기
+   * @returns {{ ok: true, cost, shards, entry } | { ok: false, reason: 'already-owned' | 'not-enough-shards' | 'save-failed' | ... }}
+   */
+  exchangeDoll: (dollId) => shards.exchange(dollId),
 };
 
 // 'doll:won' → 도감 저장은 src/logic/collection.js에서 구독한다.
