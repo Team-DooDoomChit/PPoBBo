@@ -10,7 +10,7 @@ import {
  * 원점 = 몸통 중심, +Y = 위, +Z = 얼굴 정면 (DollFactory와 같다). 단위 m.
  * 몸·치마·화관은 다른 인어섬 인형과 같은 표준 부품(hulaBase)을 쓴다.
  * 머리는 표준 머리와 볼 아래(얼굴·턱)는 같고, 윗머리만 살짝 높고 둥글게 만든다 (standardHead({ topScale, topPower })).
- * 눈은 표준 눈, 입·볼은 인어섬 랏코와 같되 입을 눈 쪽으로 조금 올려 더 귀엽게 한다. 눈썹은 없다.
+ * 눈은 표준 눈보다 조금 작고, 입·볼은 인어섬 랏코와 같되 입을 눈 쪽으로 조금 올려 더 귀엽게 한다. 눈썹은 없다.
  * 밤색 뚜껑은 머리 표면을 따라 1.5mm 띄운 껍질이고, 아래 가장자리는 앞·뒤 가운데가 둥글게 내려오고 귀 쪽(옆)은 올라간다.
  *
  * 같은 재질의 부품은 처음 한 번만 합쳐 모든 인형이 공유한다. 몸 색(fur)만 인형마다 다르다.
@@ -36,7 +36,7 @@ const MAT = {
 const SKIRT = skirtFrom({ ...STD_SKIRT, count: 26, width: 0.0038 });
 
 // 뚜껑 아래 가장자리 높이(머리 높이 비율): 앞·뒤 가운데가 가장 낮고(같은 둥근 곡선), 옆(귀 위)은 높다
-const CAP = { front: 0.53, side: 0.76, thick: 0.0015, rings: 26, segments: 72 };
+const CAP = { front: 0.6, side: 0.8, thick: 0.0015, rings: 26, segments: 72 };
 const capEdge = (a) => CAP.side - (CAP.side - CAP.front) * Math.abs(Math.cos(a)) ** 1.6;
 
 /** 머리 표면을 따라가는 뚜껑 껍질. 아래 가장자리는 머리 속에서 시작해 둥글게 말려 나와 두께가 보인다 */
@@ -107,9 +107,12 @@ function buildBody() {
 // 화관: 둥근 윗머리를 두르고, 옆에서는 뚜껑 가장자리(귀 위)에 걸친다 (뚜껑 두께만큼 더 띄운다)
 const CROWN = { t: 0.8, count: 14, petalOffset: 0.0064, petalSize: 0.007, petalThickness: 0.0026, pearlSize: 0.0023, lift: 0.0048, pearlLift: 0.0026 };
 
+// 눈: 표준 눈과 같은 자리·모양에서 크기만 조금 작게 (밤만쥬는 눈이 작은 편)
+const EYE_SCALE = 0.85;
+
 function buildFace() {
   const { ink, blush } = friendMouthAndBlush({ head: HEAD, mouthUp: 16 });
-  const eyes = standardEyes([1, 1], HEAD);
+  const eyes = standardEyes([EYE_SCALE, EYE_SCALE], HEAD);
   return { ink: mergeAll([...ink, ...eyes.ink]), white: mergeAll(eyes.white), blush: mergeAll(blush) };
 }
 

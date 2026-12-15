@@ -31,13 +31,17 @@ test('인형 하나는 재질 수만큼(9개)의 메시만 만들고, 지오메�
   assert.equal(a[0].material, furA, '몸만 인형마다 다른 몸 색');
 });
 
-test('눈·볼은 인어섬 랏코와 같은 자리·크기이고, 입만 눈 쪽으로 조금 올라간다', () => {
+test('볼은 인어섬 랏코와 같고, 눈은 같은 자리에서 조금 작고, 입은 눈 쪽으로 조금 올라간다', () => {
   const kuri = meshes(build()).slice(-3);
   const rakko = meshes(build(buildHulaRakko)).slice(-3);
   const flat = (b) => [b.min.x, b.min.y, b.max.x, b.max.y];
-  for (const i of [1, 2]) {
-    flat(boxOf(kuri[i])).forEach((v, k) => assert.ok(Math.abs(v - flat(boxOf(rakko[i]))[k]) < 3e-4, `${i === 1 ? '눈' : '볼'} 앞모습 위치·크기`));
-  }
+  flat(boxOf(kuri[2])).forEach((v, k) => assert.ok(Math.abs(v - flat(boxOf(rakko[2]))[k]) < 3e-4, '볼 앞모습 위치·크기'));
+  // 눈 흰 점(반짝이) 높이: 가운데는 그대로, 높이는 85%
+  const [ke, re] = [boxOf(kuri[1]), boxOf(rakko[1])];
+  const mid = (b) => (b.min.y + b.max.y) / 2;
+  assert.ok(Math.abs(mid(ke) - mid(re)) < 1e-3, `눈 높이 ${mid(ke).toFixed(4)} / 랏코 ${mid(re).toFixed(4)}`);
+  const ratio = (ke.max.y - ke.min.y) / (re.max.y - re.min.y);
+  assert.ok(ratio > 0.8 && ratio < 0.9, `눈 크기 랏코의 ${(ratio * 100).toFixed(0)}%`);
   for (const m of kuri) assert.ok(boxOf(m).min.z > 0.02, '얼굴은 앞쪽에만');
   // 선 메시의 아래 끝 = 입 아래 미소 선. 랏코보다 위 (눈과 입 사이가 좁다)
   const gap = boxOf(kuri[0]).min.y - boxOf(rakko[0]).min.y;
