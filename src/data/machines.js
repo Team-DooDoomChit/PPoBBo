@@ -10,7 +10,7 @@ export const MACHINES = [
     price: 100,
     color: 0xff4fa3,
     accent: 0xffd23f,
-    position: [-1.8, 0, -1.2],
+    position: [-0.9, 0, -1.3],
     modelUrl: null, // 예: '/models/claw-machine-bear.glb'
   },
   {
@@ -19,17 +19,8 @@ export const MACHINES = [
     price: 100,
     color: 0x3de0ff,
     accent: 0xff4fa3,
-    position: [0, 0, -1.4],
+    position: [0.9, 0, -1.3],
     modelUrl: null, // 예: '/models/claw-machine-bunny.glb'
-  },
-  {
-    id: 'chick',
-    name: '병아리 농장',
-    price: 100,
-    color: 0xffd23f,
-    accent: 0x6c4dff,
-    position: [1.8, 0, -1.2],
-    modelUrl: null, // 예: '/models/claw-machine-chick.glb'
   },
 ];
 

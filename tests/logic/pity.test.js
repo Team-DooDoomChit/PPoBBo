@@ -67,10 +67,9 @@ test('판이 끝난 뒤에 인형이 늦게 떨어져도 0으로 돌아간다', 
 test('기계마다 따로 센다', () => {
   playRound('bear');
   playRound('bear');
-  playRound('chick');
-  playRound('chick', true);
+  playRound('bunny');
+  playRound('bunny', true);
   assert.equal(pity.get('bear').failures, 2);
-  assert.equal(pity.get('chick').failures, 0);
   assert.equal(pity.get('bunny').failures, 0);
 });
 
