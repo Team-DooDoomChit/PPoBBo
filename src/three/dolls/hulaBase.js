@@ -158,21 +158,31 @@ let stdHead = null;
 /**
  * 호빵 시리즈와 같은 머리 (반폭 0.061, 앞뒤 두께 0.75, 볼 높이가 가장 넓고 둥근 턱).
  * 인어섬 인형은 모두 이 머리를 써서 머리·얼굴 비율을 호빵 시리즈와 맞춘다.
+ *
+ * options를 주면 볼 아래(얼굴·턱)는 그대로 두고 윗머리만 바꾼 머리를 새로 만든다 (캐시하지 않는다).
+ * @param {{ topScale?: number, topPower?: number }} [options] topScale: 윗머리 높이 배율 (볼 높이 ~ 정수리),
+ *   topPower: 윗머리 둥글기 (2 = 반원처럼 둥글게, 표준 2.3은 조금 각진 호빵)
  */
-export function standardHead() {
-  if (stdHead) return stdHead;
+export function standardHead(options) {
+  if (!options && stdHead) return stdHead;
+  const { topScale = 1, topPower = 2.3 } = options ?? {};
   const P = STD_PHOTO;
   const K = 0.061 / P.halfWidth;
-  const tAt = (y) => (P.bottom - y) / (P.bottom - P.top);
-  const widest = tAt(250);
+  const tStd = (y) => (P.bottom - y) / (P.bottom - P.top);
+  const widestStd = tStd(250);
+  // 윗머리만 늘린다: 전체 높이 비율 → 볼 아래 높이는 그대로
+  const scale = widestStd + (1 - widestStd) * topScale;
+  const tAt = (y) => tStd(y) / scale;
+  const widest = widestStd / scale;
   const silhouette = Array.from({ length: 33 }, (_, i) => {
     const t = i / 32;
-    const [r, p] = t >= widest ? [1 - widest, 2.3] : [widest, 2.5];
+    const [r, p] = t >= widest ? [1 - widest, topPower] : [widest, 2.5];
     return [t, Math.max(0, 1 - Math.abs((t - widest) / r) ** p) ** (1 / p)];
   });
-  const head = createHead({ bottom: -0.008 - (P.bottom - 342) * K, height: (P.bottom - P.top) * K, halfWidth: 0.061, depth: 0.75, silhouette });
-  stdHead = { head, top: head.at(1), tAt, mapper: photoMapper(head, P) };
-  return stdHead;
+  const head = createHead({ bottom: -0.008 - (P.bottom - 342) * K, height: (P.bottom - P.top) * K * scale, halfWidth: 0.061, depth: 0.75, silhouette });
+  const result = { head, top: head.at(1), tAt, mapper: photoMapper(head, P) };
+  if (!options) stdHead = result;
+  return result;
 }
 
 /** 호빵 시리즈와 같은 몸: 둥근 몸통 + 치마 아래로 보이는 짧은 두 다리 (발바닥 -0.0685) */
@@ -196,8 +206,8 @@ export const STD_SKIRT = { waistY: -0.026, hemY: -0.055, topR: 0.039, hemR: 0.04
  * @param {[number, number]} [scale] 눈 크기 배율 [가로, 세로] (호빵 모몽가는 [1.28, 1.12])
  * @returns {{ ink: THREE.BufferGeometry[], white: THREE.BufferGeometry[] }} 합치기 전 부품 (인형의 ink·white 목록에 더한다)
  */
-export function standardEyes(scale = [1, 1]) {
-  const { head, mapper } = standardHead();
+export function standardEyes(scale = [1, 1], head = standardHead().head) {
+  const { mapper } = standardHead();
   const { px, py } = mapper;
   const ex = (v) => px(v * scale[0]);
   const ey = (y) => py(STD_EYE.y + (y - STD_EYE.y) * scale[1]);
@@ -352,4 +362,30 @@ export function hulaMesh(geometry, material, shadow = true) {
   m.castShadow = shadow;
   m.receiveShadow = true;
   return m;
+}
+
+/**
+ * 인어섬 랏코와 똑같은 입·볼 (코는 없다): ω 윗선 + 그 아래 작은 미소 선, 분홍 타원 볼 + "/" 빗금 4줄.
+ * 랏코 사진 좌표(얼굴 가운데 351px, 눈 ±90px·334.5px)를 그대로 써서 표준 얼굴에 옮긴다.
+ * 시사·밤만쥬처럼 "눈·입은 다른 친구들과 같게" 만드는 인형이 쓴다.
+ * @param {{ head?: object, mouthUp?: number }} [options] head: 얼굴을 붙일 머리 (윗머리를 바꾼 머리),
+ *   mouthUp: 입만 눈 쪽으로 올리는 양 (랏코 사진 px, 볼은 그대로)
+ * @returns {{ ink: THREE.BufferGeometry[], blush: THREE.BufferGeometry[] }} 합치기 전 부품
+ */
+export function friendMouthAndBlush({ head = standardHead().head, mouthUp = 0 } = {}) {
+  const { px, pt } = faceFrom({ dx: 90, y: 334.5 });
+  const ink = [];
+  const blush = [];
+  for (const sx of [-1, 1]) {
+    const cx = sx * 176;
+    const [bx, by] = pt(cx, 376);
+    blush.push(head.faceDisc(bx, by, px(45), px(36), 0.0004));
+    for (const dx of [-27, -9, 9, 27]) {
+      ink.push(head.faceLine([pt(cx + dx - 6, 390), pt(cx + dx + 6, 362)], px(4), 0.0019)); // 볼 원판 위로 올라오게
+    }
+  }
+  const line = (list) => list.map(([dx, y]) => pt(dx, y - mouthUp));
+  ink.push(head.faceLine(line([[-34, 394], [-31, 403], [-23, 409], [-13, 409], [-5, 403], [0, 393], [5, 403], [13, 409], [23, 409], [31, 403], [34, 394]]), px(3.2)));
+  ink.push(head.faceLine(line([[-12, 429], [-6, 434], [0, 435.5], [6, 434], [12, 429]]), px(3)));
+  return { ink, blush };
 }

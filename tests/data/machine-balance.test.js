@@ -17,10 +17,10 @@ test('기계는 인어섬 시리즈·치이카와 겨울 시리즈 2대 (병아�
   assert.equal(DOLLS.filter((d) => !MACHINES.some((m) => m.id === d.machineId)).length, 0, '기계 없는 인형이 없다');
 });
 
-test('인어섬 시리즈는 인어섬 치이카와·하치와레·우사기·모몽가·랏코 5종, 모두 일반', () => {
+test('인어섬 시리즈는 인어섬 치이카와·하치와레·우사기·모몽가·랏코·시사·밤만쥬 7종, 모두 일반', () => {
   assert.equal(MACHINES.find((m) => m.id === 'bear').name, '인어섬 시리즈');
-  assert.deepEqual(getDollsByMachine('bear').map((d) => d.id), ['hamster-hula', 'cat-hula', 'bunny-hula', 'momonga-hula', 'rakko-hula']);
-  assert.deepEqual(rarityCount('bear'), { common: 5 });
+  assert.deepEqual(getDollsByMachine('bear').map((d) => d.id), ['hamster-hula', 'cat-hula', 'bunny-hula', 'momonga-hula', 'rakko-hula', 'shisa-hula', 'kurimanju-hula']);
+  assert.deepEqual(rarityCount('bear'), { common: 7 });
 });
 
 test('치이카와 겨울 시리즈는 호빵 우사기(기본)·하치와레·치이카와·모몽가 4종, 모두 일반', () => {
