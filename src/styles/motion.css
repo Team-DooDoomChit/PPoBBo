@@ -120,6 +120,12 @@
   font-size: 11px;
 }
 
+/* 손바닥 누르기가 방금 인식되지 않은 이유 (#136) */
+.motion-gauge-label.warn {
+  color: #ffd23f;
+  font-weight: 700;
+}
+
 /* 조이스틱: 쥐면 원이 밝아지고, 점이 기울기만큼 움직인다 */
 .motion-gauge-stick {
   position: relative;
@@ -241,6 +247,13 @@
 
   .motion-gauge-label {
     display: none;
+  }
+
+  /* 이름은 숨겨도 인식되지 않은 이유는 보여 준다 */
+  .motion-gauge-label.warn {
+    display: block;
+    font-size: 10px;
+    text-align: center;
   }
 
   .motion-cam-label {

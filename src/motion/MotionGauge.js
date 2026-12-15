@@ -1,6 +1,14 @@
 import { EMPTY_METER } from './motionMeter.js';
 
 const ROLE_TEXT = { left: '✋ 왼손 조작', right: '✋ 오른손 조작' };
+const PUSH_TEXT = '누르기 → 내리기';
+/** 손바닥 누르기가 인식되지 않은 이유별 안내 (#136, SlamDetector.lastMiss) */
+export const PUSH_MISS_TEXT = Object.freeze({
+  'not-flat': '손을 눕혀요',
+  lost: '손을 놓쳤어요',
+  'too-slow': '더 빠르게',
+  'too-short': '더 길게',
+});
 
 /**
  * 모션 인식 상태 게이지. (#84)
@@ -8,7 +16,8 @@ const ROLE_TEXT = { left: '✋ 왼손 조작', right: '✋ 오른손 조작' };
  *   - 조작 손 (왼손/오른손), 손이 안 보이면 "손이 안 보여요"
  *   - 조이스틱: 쥐고 있으면 원이 밝아지고, 기울기를 원 안의 점으로
  *   - OK 사인: 유지하는 동안 차오르는 링 (다 차면 코인)
- *   - 손바닥 누르기: 인식 순간 반짝, 다시 인식 안 되는 동안 흐리게 + 남은 시간 막대
+ *   - 손바닥 누르기: 인식 순간 반짝, 다시 인식 안 되는 동안 흐리게 + 남은 시간 막대,
+ *     방금 시도가 인식되지 않았으면 이름 자리에 이유 ("더 빠르게" 등, #136)
  * 값은 motionMeter()로 만든다. 위치·크기는 styles/motion.css (.motion-gauge)
  */
 export class MotionGauge {
@@ -30,13 +39,14 @@ export class MotionGauge {
     this.okEl = div('motion-gauge-ok', div('motion-gauge-ring'), div('motion-gauge-icon', '👌'));
     this.pushBar = div('motion-gauge-bar-fill');
     this.pushEl = div('motion-gauge-push', div('motion-gauge-icon', '🖐'), div('motion-gauge-bar', this.pushBar));
+    this.pushLabel = label(PUSH_TEXT);
 
     this.el = div(
       'motion-gauge',
       this.roleEl,
       div('motion-gauge-item', this.stickEl, label('✊ 쥐고 기울이기')),
       div('motion-gauge-item', this.okEl, label('OK 유지 → 코인')),
-      div('motion-gauge-item', this.pushEl, label('누르기 → 내리기')),
+      div('motion-gauge-item', this.pushEl, this.pushLabel),
     );
     this.el.setAttribute('aria-hidden', 'true'); // 시각 보조 표시 (같은 정보가 카메라 창 안내 문구에도 있다)
     this.update(EMPTY_METER);
@@ -63,6 +73,11 @@ export class MotionGauge {
       this.pushEl.classList.toggle('fired', m.push === 'fired');
       this.pushEl.classList.toggle('cooldown', m.push === 'cooldown');
       this.pushBar.style.transform = `scaleX(${1 - m.pushCooldown})`;
+    }
+    if (!last || last.pushMiss !== m.pushMiss) {
+      const hint = PUSH_MISS_TEXT[m.pushMiss];
+      this.pushLabel.textContent = hint ? `⚠️ ${hint}` : PUSH_TEXT;
+      this.pushLabel.classList.toggle('warn', Boolean(hint));
     }
     this.#last = m;
   }
