@@ -2,10 +2,30 @@
 
 웹캠 모션 인식으로 조작하는 3D 인형뽑기 오락실
 
-| 파트 | 담당 | 기술 |
+| 파트 | 기술 |
+| --- | --- |
+| 3D 그래픽 & 프론트엔드 | Three.js, cannon-es, Vite |
+| AI 모션 인식 & 게임 로직 | MediaPipe Hands / Face Mesh |
+
+## 🚀 실행
+
+```bash
+npm install
+npm run dev     # http://localhost:5173
+npm run build   # dist/ 생성
+```
+
+> 🧸 **인형 모아보기 (개발자 전용)**: `npm run dev` 상태에서 http://localhost:5173/dolls.html 을 열면 카탈로그의 인형을 기계별로 골라 돌려 보거나(앞·옆·뒤, 자동 회전), "모두 보기"로 한 화면에 늘어놓고 볼 수 있어요. 메시·삼각형 수와 크기도 보여 줘요. 배포 빌드에는 들어가지 않아요.
+
+| 조작 | 모션 | 키보드 |
 | --- | --- | --- |
-| 3D 그래픽 & 프론트엔드 | 팀원 A | Three.js, cannon-es, Vite |
-| AI 모션 인식 & 게임 로직 | 팀원 B | MediaPipe Hands / Face Mesh |
+| 집게 이동 | 손 이동 | 방향키 / WASD |
+| 집게 내리기 | ✊ 주먹 쥐기 | Space |
+| 코인 넣기 | 🤏 동전 집어서 투입구로 | C |
+| 확인 / 플레이 | ☝️ 가리키기 | Enter |
+| 시점 이동 | 고개 돌리기 | 마우스 드래그 / 휠 (모션과 함께 사용 가능) |
+
+모션 인식·게임 로직과 3D·UI 사이의 연동 규약은 [docs/INTEGRATION.md](docs/INTEGRATION.md)를 참고하세요.
 
 ## 🌿 브랜치 전략 (Git Flow)
 
