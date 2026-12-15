@@ -13,6 +13,12 @@ const OVERVIEW = {
   target: new THREE.Vector3(0, 1.2, -1.5),
 };
 
+// 첫 로딩이 끝나고 들어올 때 시작 시점: 위에서 내려다보다가 전체 시점으로 내려앉는다
+const INTRO = {
+  position: new THREE.Vector3(0, 3.6, 2.4),
+  target: new THREE.Vector3(0, 0.6, -1.5),
+};
+
 // 아직 준비 중인 장식용 기계 (플레이 불가). 진짜 기계 네 대(x -1.8 ~ 1.8) 양옆과 바깥에 늘어놓아 오락실을 채운다
 const MYSTERY_MACHINES = [
   { id: 'mystery-1', color: 0xd9c9f3, accent: 0xb39ae3, position: [-5.15, 0, -2.9], rotationY: 0.55 },
@@ -92,6 +98,14 @@ export class Arcade {
     // 너무 멀리 빼면 앞벽 밖으로 나가므로 5m까지만
     this.sm.setControlLimits({ minDistance: 2, maxDistance: 5 });
     await this.sm.moveCamera(OVERVIEW.position, OVERVIEW.target, duration);
+  }
+
+  /** 첫 입장 연출: 위에서 내려다보는 시점에서 전체 시점으로 내려앉는다 */
+  async playIntro(duration = 1.8) {
+    this.sm.camera.position.copy(INTRO.position);
+    this.sm.controls.target.copy(INTRO.target);
+    this.sm.camera.lookAt(INTRO.target);
+    await this.focusOverview(duration);
   }
 
   /** 기계 정면 시점 (선택 화면에서 미리보기용) */
