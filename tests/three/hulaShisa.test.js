@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-import { buildHulaShisa } from '../../src/three/dolls/hulaShisa.js';
+import { buildHulaShisa, SHISA_HEAD } from '../../src/three/dolls/hulaShisa.js';
 import { buildHulaRakko } from '../../src/three/dolls/hulaRakko.js';
 import { standardHead } from '../../src/three/dolls/hulaBase.js';
 import { createDollMesh, disposeDollMesh } from '../../src/three/DollFactory.js';
@@ -32,11 +32,14 @@ test('인형 하나는 재질 수만큼(11개)의 메시만 만들고, 지오메
 });
 
 test('눈·입·볼은 인어섬 랏코와 똑같다 (눈썹만 시사 것)', () => {
-  // 얼굴 = 마지막 세 메시 (선 · 흰 부분 · 볼). 랏코는 선에 눈썹·코가 더 있어 흰 부분·볼만 그대로 비교한다
+  // 얼굴 = 마지막 세 메시 (선 · 흰 부분 · 볼). 랏코는 선에 눈썹·코가 더 있어 흰 부분·볼만 비교한다.
+  // 시사는 윗머리만 낮춘 머리라 앞뒤(z)는 조금 다르고, 앞모습 자리·크기(x, y)는 같다
   const shisa = meshes(build()).slice(-3);
   const rakko = meshes(build(buildHulaRakko)).slice(-3);
-  assert.ok(sameBox(boxOf(shisa[1]), boxOf(rakko[1])), '눈의 흰 부분이 같은 자리·크기');
-  assert.ok(sameBox(boxOf(shisa[2]), boxOf(rakko[2])), '볼이 같은 자리·크기');
+  const flat = (b) => [b.min.x, b.min.y, b.max.x, b.max.y];
+  for (const [i, name] of [[1, '눈의 흰 부분'], [2, '볼']]) {
+    flat(boxOf(shisa[i])).forEach((v, k) => assert.ok(Math.abs(v - flat(boxOf(rakko[i]))[k]) < 3e-4, `${name}이 같은 자리·크기`));
+  }
 });
 
 test('얼굴(눈썹·선·눈·볼)은 앞쪽(+z)에만 있고, 눈썹은 눈 위에 있다', () => {
@@ -53,10 +56,13 @@ test('얼굴(눈썹·선·눈·볼)은 앞쪽(+z)에만 있고, 눈썹은 눈 �
   assert.ok(Math.abs(brows.max.x + brows.min.x) < 1e-4, '눈썹 좌우 대칭');
 });
 
-test('머리·몸은 다른 인어섬 인형과 같은 표준 체형이고, 귀는 머리 위로 솟는다', () => {
+test('머리는 표준 머리보다 윗머리만 낮고(이마가 좁다), 몸은 표준 체형이고, 귀는 머리 위로 솟는다', () => {
   const body = boxOf(meshes(build())[0]);
   const { top } = standardHead();
-  assert.ok(body.max.y > top + 0.008, `귀 끝 ${body.max.y.toFixed(4)} / 정수리 ${top.toFixed(4)}`);
+  const shisaTop = SHISA_HEAD.at(1);
+  assert.ok(shisaTop < top - 0.006, `정수리 ${shisaTop.toFixed(4)} / 표준 ${top.toFixed(4)}`);
+  assert.equal(SHISA_HEAD.bottom, standardHead().head.bottom, '턱 높이는 같다');
+  assert.ok(body.max.y > shisaTop + 0.008, `귀 끝 ${body.max.y.toFixed(4)} / 정수리 ${shisaTop.toFixed(4)}`);
   assert.ok(Math.abs(body.max.x + body.min.x) < 1e-4, '좌우 대칭');
   assert.ok(Math.abs(body.min.y - -0.0685) < 1e-3, `발바닥 ${body.min.y.toFixed(4)} (표준 몸)`);
 });
