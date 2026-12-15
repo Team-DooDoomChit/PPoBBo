@@ -192,6 +192,13 @@ test('트래커: 누르는 도중 한 프레임 손을 놓치거나 주먹처럼
   assert.ok(pushed(new HandTracker(), fist).includes(true), '자세 흔들림');
 });
 
+test('트래커: 조이스틱(주먹)을 놓자마자 누르면 바로 isPush (#136)', () => {
+  const t = new HandTracker();
+  const fist = Array.from({ length: 6 }, () => makeHand(POSES.fist, { x: 0.3, y: 0.3 }, 2, FLAT));
+  const frames = [...fist, ...pushFrames(POSES.open, FLAT, [0.3, 0.36, 0.42, 0.48, 0.54])];
+  assert.ok(pushed(t, frames).includes(true));
+});
+
 test('트래커: 누르다 손을 세우면 인식되지 않은 이유가 meter에 남는다 (#136)', () => {
   const t = new HandTracker();
   const frames = [

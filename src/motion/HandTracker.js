@@ -111,9 +111,10 @@ export class HandTracker {
     this.state = {
       detected: true,
       ...g,
-      // 편 손을 수평으로 눕힌 프레임만 누르는 자세로 본다 (어긋난 자세가 잠깐이면 건너뛰고, 길면 처음부터 다시)
+      // 편 손을 수평으로 눕힌 프레임만 누르는 자세로 본다 (어긋난 자세가 잠깐이면 건너뛰고, 길면 처음부터 다시).
+      // 조이스틱을 놓자마자 누를 수 있도록, 주먹이 풀렸다고 볼 때까지(gestureOffMs) 기다리지 않고 이번 프레임 값을 쓴다
       isPush: this.push.update(
-        { y: anchors.palm.y, scale: handScale(image), ok: !g.isFist && !g.isOk && handIsFlat(world) },
+        { y: anchors.palm.y, scale: handScale(image), ok: !this.#raw.isFist && !this.#raw.isOk && handIsFlat(world) },
         t,
       ),
       palm: this.palmFilter.filter(anchors.palm, t),
