@@ -75,8 +75,10 @@ export function setupMotionBinding({ sceneManager, arcade, router, getActiveGame
         eventBus.emit('input:select-machine', { machineId: next.gazeTarget });
       }
     } else if (screen === 'game') {
-      if (rising('isFist')) getActiveGame()?.claw.drop();
-      if (rising('isOk')) eventBus.emit('input:coin');
+      // 입력 방식(next.source: motion / keyboard)은 분석 이벤트(#104)에 쓴다
+      const game = getActiveGame();
+      if (rising('isFist') && game?.claw.drop()) eventBus.emit('game:drop', { machineId: game.machineId, source: next.source });
+      if (rising('isOk')) eventBus.emit('input:coin', { source: next.source });
     }
   });
 

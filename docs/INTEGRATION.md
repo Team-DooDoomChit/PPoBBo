@@ -115,7 +115,9 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
 | `input:select-machine` | `{ machineId }` | 선택 화면에서 해당 기계 선택 |
-| `input:coin` | – | 게임 화면 코인 투입 (골드 차감 후 라운드 시작) |
+| `input:coin` | `{ source: 'keyboard' \| 'motion' }` | 게임 화면 코인 투입 (골드 차감 후 라운드 시작) |
+| `game:coin` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 코인이 들어가 판이 시작됨 (분석 이벤트 #104) |
+| `game:drop` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 플레이어가 집게를 내림 (시간 초과로 내려간 경우는 없음, #104) |
 | `ui:open-modal` | `{ name: 'attendance' \| 'charge' \| 'nightShift' }` | 모달 열기 |
 
 ## 3. 게임 로직: `gameApi` (`src/integration/gameApi.js`)

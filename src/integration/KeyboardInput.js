@@ -44,7 +44,7 @@ export function setupKeyboardInput() {
     // 마우스 클릭으로 남은 포커스 때문에 버튼이 한 번 더 눌리지 않도록
     if (isButtonKey) document.activeElement?.blur?.();
     if (e.code === 'Enter') eventBus.emit('input:confirm');
-    if (e.code === 'KeyC') eventBus.emit('input:coin');
+    if (e.code === 'KeyC') eventBus.emit('input:coin', { source: 'keyboard' });
     if (AXES[e.code] || e.code === 'Space') {
       e.preventDefault();
       pressed.add(e.code);
