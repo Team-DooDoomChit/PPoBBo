@@ -1,13 +1,25 @@
 :root {
-  --bg: #0d0a1f;
-  --panel: rgba(24, 18, 52, 0.92);
-  --panel-border: #6c4dff;
-  --text: #f4f0ff;
-  --text-dim: #a99fd0;
-  --accent: #ff4fa3;
-  --accent-2: #3de0ff;
-  --gold: #ffd23f;
-  --radius: 16px;
+  /* 밝은 파스텔 테마: 크림 바탕 + 분홍·하늘·민트·연보라 포인트, 글씨는 짙은 자두색 */
+  --bg: #fdf3ee;
+  --panel: #fffaf6;
+  --panel-tint: #fff0f4;
+  --panel-border: #f6c9d8;
+  --text: #5e4a6b;
+  --text-dim: #a493b0;
+  --accent: #f48fb4;
+  --accent-deep: #e5739f;
+  --accent-2: #8ccbe6;
+  --accent-2-deep: #5fb0d4;
+  --mint: #93d7bd;
+  --mint-deep: #5fbf9b;
+  --lilac: #c9b5ef;
+  --butter: #fff3c9;
+  --gold: #e3a43a;
+  --radius: 20px;
+  --press: 0 4px 0 #efc4d4; /* 버튼 아래 말랑한 그림자 */
+  --soft-shadow: 0 10px 28px rgba(214, 150, 180, 0.28);
+  --veil: rgba(253, 236, 242, 0.62); /* 모달 뒤 분홍빛 막 */
+  --dots: radial-gradient(#fde1eb 1.6px, transparent 1.8px) 0 0 / 18px 18px; /* 땡땡이 무늬 */
   --font: 'Jua', system-ui, sans-serif;
 }
 
