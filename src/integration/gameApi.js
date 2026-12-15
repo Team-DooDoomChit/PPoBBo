@@ -4,6 +4,7 @@ import { nightShift } from '../logic/nightShift.js';
 import { collection } from '../logic/collection.js';
 import { pity } from '../logic/pity.js';
 import { shards } from '../logic/shards.js';
+import { settings, SETTINGS_DEFAULTS, SETTINGS_LIMITS } from '../logic/settings.js';
 import '../logic/doubleBonus.js'; // 더블 보너스(#93): doll:won을 구독해 골드를 준다
 
 /**
@@ -20,6 +21,7 @@ import '../logic/doubleBonus.js'; // 더블 보너스(#93): doll:won을 구독�
  *   pity:changed        { machineId, failures, bonus }  기계별 연속 실패·집게 힘 보정이 바뀔 때 (#87)
  *   bonus:multi         { machineId, count, bonus, ok }  한 판에 두 개 이상 얻어 보너스 골드를 받을 때 (#93)
  *   shards:changed      { shards }      인형 조각 수가 바뀔 때 (#91)
+ *   settings:changed    { settings }    설정이 바뀔 때 (#95)
  */
 export const gameApi = {
   // ---------- 골드 / 충전 (#11) ----------
@@ -91,6 +93,19 @@ export const gameApi = {
    * @returns {{ ok: true, cost, shards, entry } | { ok: false, reason: 'already-owned' | 'not-enough-shards' | 'save-failed' | ... }}
    */
   exchangeDoll: (dollId) => shards.exchange(dollId),
+
+  // ---------- 설정 (#95) ----------
+
+  /** @returns {{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition }} 읽기 전용 */
+  getSettings: () => settings.get(),
+
+  /** 기본값과 슬라이더 범위 */
+  getSettingsSchema: () => ({ defaults: SETTINGS_DEFAULTS, limits: SETTINGS_LIMITS }),
+
+  /** @returns {{ ok: boolean, settings, reason?: 'save-failed' }} 일부만 바꾼다 */
+  updateSettings: (partial) => settings.update(partial),
+
+  resetSettings: () => settings.reset(),
 };
 
 // 'doll:won' → 도감 저장은 src/logic/collection.js에서 구독한다.
