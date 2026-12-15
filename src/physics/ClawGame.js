@@ -6,6 +6,7 @@ import { createDollMesh, disposeDollMesh } from '../three/DollFactory.js';
 import { pickRandomDoll } from '../data/dolls.js';
 import { MACHINE_SPEC, PLAY_FLOOR_Y } from '../three/machineSpec.js';
 import { eventBus } from '../core/EventBus.js';
+import { pity } from '../logic/pity.js';
 
 const INITIAL_DOLLS = 30;
 const MIN_DOLLS = 20;
@@ -32,6 +33,7 @@ export class ClawGame {
       physics: this.physics,
       getDolls: () => this.dolls,
       onEvent: (event, payload) => this.#emit(event, payload),
+      getGripBonus: () => pity.getGripBonus(this.machineId), // 천장(#87)
     });
 
     this.#spawnLayers(INITIAL_DOLLS);
