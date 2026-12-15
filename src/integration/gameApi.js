@@ -5,6 +5,7 @@ import { collection } from '../logic/collection.js';
 import { pity } from '../logic/pity.js';
 import { shards } from '../logic/shards.js';
 import { settings, SETTINGS_DEFAULTS, SETTINGS_LIMITS } from '../logic/settings.js';
+import { isPersistent } from '../logic/storage.js';
 import '../logic/doubleBonus.js'; // 더블 보너스(#93): doll:won을 구독해 골드를 준다
 
 /**
@@ -58,6 +59,11 @@ export const gameApi = {
 
   /** 시청 중 탭 이탈로 이미 실패가 확정됐는지 (UI에서 바로 안내할 때 사용, 선택) */
   isNightShiftInterrupted: (sessionId) => nightShift.isInterrupted(sessionId),
+
+  // ---------- 저장소 (#135) ----------
+
+  /** 새로고침해도 기록이 남는지. false면 이 브라우저에서는 메모리에만 저장된다 */
+  isStoragePersistent: () => isPersistent(),
 
   // ---------- 도감 (#13) ----------
 

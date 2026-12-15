@@ -7,9 +7,10 @@ import { now } from './clock.js';
  * 뽑은 인형 저장 및 도감 데이터. (#13)
  *
  * 저장 형식: { [dollId]: { count, obtainedAt, lastObtainedAt } }
- * - 카탈로그(data/dolls.js)에 없는 ID는 새로 저장하지 않고 화면에도 보여주지 않지만,
- *   이미 저장된 기록은 지우지 않는다 (ID를 바꿨다가 되돌려도 복구되도록).
- * - 형식이 깨진 항목은 다음 저장 때 정리한다.
+ * - 카탈로그(data/dolls.js)에 없는 ID(단종된 인형, #121 병아리 농장 등)는 저장하지 않고,
+ *   이미 저장된 기록도 앱을 켤 때와 다음 저장 때 지운다 (#135).
+ *   dolls.js에서 인형 ID를 바꾸면 이전 ID 기록은 사라지므로 ID는 바꾸지 않는다.
+ * - 형식이 깨진 항목도 같이 정리한다.
  * - 저장소는 storage.js를 거치므로 DB로 바꿀 때 load/save만 교체하면 된다.
  *
  * 이벤트: 'collection:changed' { collection }
@@ -26,20 +27,17 @@ function isValidEntry(e) {
   );
 }
 
-/**
- * 저장된 기록 중 형식이 올바른 항목 전부 (카탈로그에 없는 ID도 포함).
- * 저장할 때는 이 값을 기준으로 해서, dolls.js에서 ID를 바꾸거나 빼도 기록이 지워지지 않게 한다.
- */
-function readStored() {
+function readRaw() {
   const raw = load(KEY, {});
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  return Object.fromEntries(Object.entries(raw).filter(([, entry]) => isValidEntry(entry)));
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 }
 
-/** 화면에 보여줄 기록: 카탈로그에 있는 인형만 */
-function readState() {
-  return Object.fromEntries(Object.entries(readStored()).filter(([id]) => getDoll(id)));
+/** 저장된 기록 중 카탈로그에 있고 형식이 올바른 항목. 저장할 때도 이 값을 기준으로 해서 나머지는 지워진다 */
+function readStored() {
+  return Object.fromEntries(Object.entries(readRaw()).filter(([id, entry]) => getDoll(id) && isValidEntry(entry)));
 }
+
+const readState = readStored;
 
 const emitChanged = () => eventBus.emit('collection:changed', { collection: collection.getCollection() });
 
@@ -103,6 +101,20 @@ export const collection = {
   },
 
   /**
+   * 카탈로그에 없는(단종된) 인형과 깨진 기록을 저장소에서 지운다 (#135). 앱을 켤 때 한 번 부른다.
+   * @returns {{ ok: boolean, removed: string[] }} removed = 지운 ID
+   */
+  pruneRetired() {
+    const raw = readRaw();
+    const kept = readStored();
+    const removed = Object.keys(raw).filter((id) => !(id in kept));
+    if (!removed.length) return { ok: true, removed };
+    if (!save(KEY, kept)) return { ok: false, removed: [] };
+    emitChanged();
+    return { ok: true, removed };
+  },
+
+  /**
    * 수집률. machineId를 주면 해당 기계 인형만 계산한다.
    * @returns {{ owned: number, total: number, rate: number }} rate는 0~100 정수
    */
@@ -123,6 +135,9 @@ export const collection = {
     }));
   },
 };
+
+// 앱을 켤 때 단종 인형 기록 정리
+collection.pruneRetired();
 
 // 집게 게임에서 인형을 얻으면 도감에 저장
 eventBus.on('doll:won', ({ dollId }) => {
