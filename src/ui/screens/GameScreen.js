@@ -18,6 +18,9 @@ const STATE_TEXT = {
   [CLAW_STATE.RELEASING]: '두근두근...',
 };
 
+/** 한 판에 얻은 인형 수 → 더블 보너스 표시 이름 (#93) */
+const comboLabel = (count) => (count === 2 ? 'DOUBLE!' : count === 3 ? 'TRIPLE!' : `${count} COMBO!`);
+
 /** 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 획득 팝업 */
 export function GameScreen(ctx, { machineId }) {
   const { arcade, getGame, router, sceneManager, setActiveGame } = ctx;
@@ -104,6 +107,10 @@ export function GameScreen(ctx, { machineId }) {
     eventBus.on('claw:grab', mine(({ success, dollId }) => dollId && toast(success ? '잡았다!' : '앗, 놓쳤다...', { type: success ? 'good' : 'warn' }))),
     eventBus.on('claw:slip', mine(() => toast('으악, 떨어졌다!', { type: 'warn' }))),
     eventBus.on('pity:changed', mine(renderPity)),
+    // 더블 보너스 (#93): 한 판에 두 개 이상 얻으면 크게 알려 준다
+    eventBus.on('bonus:multi', mine(({ count, bonus, ok }) =>
+      toast(ok ? `🎉 ${comboLabel(count)} 보너스 🪙 +${formatGold(bonus)}` : `🎉 ${comboLabel(count)} (보너스 저장 실패)`, { type: ok ? 'bonus' : 'warn', duration: 2600 }),
+    )),
     eventBus.on('doll:won', mine(({ dollId }) => queueMicrotask(() => showPrize(dollId)))),
     eventBus.on('collection:error', onSaveFailed),
     eventBus.on('input:coin', insertCoin),
