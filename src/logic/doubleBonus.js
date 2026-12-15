@@ -8,27 +8,27 @@ import { wallet } from './wallet.js';
  * 물리 기반이라 한 번에 인형 여러 개가 배출구로 떨어질 수 있다.
  * 같은 판에서 두 번째 인형부터 하나 얻을 때마다 보너스 골드를 준다.
  *
- * - 판: 집게를 움직일 수 있게 된 때(`claw:state` ready)부터 다음 판이 시작될 때까지.
- *   같이 집힌 인형이 `claw:round-end` 뒤에 조금 늦게 떨어져도 같은 판으로 센다.
- * - 판을 한 번도 시작하지 않은 기계의 `doll:won`은 세지 않는다.
+ * - 판은 `doll:won`의 판 번호(round)로 구분한다 (src/physics/roundTracker.js).
+ *   같이 집힌 인형이 `claw:round-end` 뒤에 조금 늦게 떨어져도(3초 안) 같은 판으로 센다.
+ *   바로 다음 판을 시작해도 늦게 떨어진 인형은 직전 판으로 센다.
+ * - 어느 판의 결과도 아닌 `doll:won`(round = null)은 세지 않는다.
+ *   (판이 끝나고 대기 중에 채워 넣은 인형이 굴러 들어감, 판을 시작하지 않은 기계 등)
  *
- * 이벤트: 'bonus:multi' { machineId, count, bonus, ok }  (count = 이번 판에 얻은 인형 수, ok = 골드 지급 성공)
+ * 이벤트: 'bonus:multi' { machineId, count, bonus, ok }  (count = 그 판에 얻은 인형 수, ok = 골드 지급 성공)
  */
 export const DOUBLE_BONUS_GOLD = 100;
 
-// 기계별 이번 판에 얻은 인형 수 (판이 시작되지 않았으면 없음)
+// 기계별 마지막으로 센 판 { round, count }
 const rounds = new Map();
 
 export const doubleBonus = {
-  roundStarted(machineId) {
-    rounds.set(machineId, 0);
-  },
-
   /** @returns {{ count: number, bonus: number, ok: boolean } | null} 보너스를 준 경우만 */
-  won(machineId) {
-    if (!getMachine(machineId) || !rounds.has(machineId)) return null;
-    const count = rounds.get(machineId) + 1;
-    rounds.set(machineId, count);
+  won(machineId, round) {
+    if (!getMachine(machineId) || round == null) return null;
+    const last = rounds.get(machineId);
+    if (last && round < last.round) return null; // 이미 지나간 판
+    const count = last?.round === round ? last.count + 1 : 1;
+    rounds.set(machineId, { round, count });
     if (count < 2) return null;
     const { ok } = wallet.addGold(DOUBLE_BONUS_GOLD, `multi:${machineId}:${count}`);
     const result = { count, bonus: ok ? DOUBLE_BONUS_GOLD : 0, ok };
@@ -36,9 +36,10 @@ export const doubleBonus = {
     return result;
   },
 
-  /** 이번 판에 얻은 인형 수 */
-  getCount(machineId) {
-    return rounds.get(machineId) ?? 0;
+  /** 그 판에 얻은 인형 수 */
+  getCount(machineId, round) {
+    const last = rounds.get(machineId);
+    return last?.round === round ? last.count : 0;
   },
 
   /** 테스트용 */
@@ -47,6 +48,4 @@ export const doubleBonus = {
   },
 };
 
-// 'ready' = CLAW_STATE.READY (물리 모듈을 불러오지 않으려고 값을 그대로 쓴다)
-eventBus.on('claw:state', ({ machineId, state }) => state === 'ready' && doubleBonus.roundStarted(machineId));
-eventBus.on('doll:won', ({ machineId }) => doubleBonus.won(machineId));
+eventBus.on('doll:won', ({ machineId, round }) => doubleBonus.won(machineId, round));

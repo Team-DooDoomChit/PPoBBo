@@ -136,3 +136,14 @@ test('중복 빼기(분해): 1개는 남기고, 첫 획득 기록은 그대로',
   assert.deepEqual(collection.removeDuplicates('chick-yellow', 0), { ok: false, reason: 'invalid-amount' });
   assert.deepEqual(collection.removeDuplicates('dragon-x'), { ok: false, reason: 'unknown-doll' });
 });
+
+test('중복 되돌리기: 뺀 만큼 다시 늘리고, 얻은 시각은 바꾸지 않는다', () => {
+  collection.addDoll('chick-yellow');
+  collection.addDoll('chick-yellow');
+  collection.removeDuplicates('chick-yellow');
+  setClock(() => 9_000);
+  assert.deepEqual(collection.restoreDuplicates('chick-yellow'), { ok: true, entry: { count: 2, obtainedAt: 1000, lastObtainedAt: 1000 } });
+  assert.deepEqual(collection.restoreDuplicates('chick-cotton'), { ok: false, reason: 'not-owned' });
+  assert.deepEqual(collection.restoreDuplicates('chick-yellow', -1), { ok: false, reason: 'invalid-amount' });
+  assert.deepEqual(collection.restoreDuplicates('dragon-x'), { ok: false, reason: 'unknown-doll' });
+});
