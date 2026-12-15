@@ -10,6 +10,10 @@ const COMMON = {
   'invalid-amount': '처리할 수 없는 금액이에요',
   'daily-limit': '오늘 가능한 횟수를 모두 사용했어요',
   'unknown-doll': '도감에 없는 인형이에요',
+  'not-owned': '아직 없는 인형이에요',
+  'last-doll': '마지막 1개는 분해할 수 없어요',
+  'already-owned': '이미 가지고 있는 인형이에요',
+  'not-enough-shards': '조각이 부족해요',
   default: '처리하지 못했어요. 잠시 후 다시 시도해 주세요',
 };
 
