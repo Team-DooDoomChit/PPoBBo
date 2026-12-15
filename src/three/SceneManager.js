@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+// 좌우로 돌릴 수 있는 범위: 정면 기준 ±90° (모두 180°). 뒤쪽(입구 쪽)은 보이지 않는다
+export const VIEW_HALF_ANGLE = Math.PI / 2;
+
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /**
@@ -80,8 +83,8 @@ export class SceneManager {
     maxDistance = 8,
     minPolarAngle = 0.2,
     maxPolarAngle = Math.PI / 2 - 0.05,
-    minAzimuthAngle = -Infinity,
-    maxAzimuthAngle = Infinity,
+    minAzimuthAngle = -VIEW_HALF_ANGLE,
+    maxAzimuthAngle = VIEW_HALF_ANGLE,
   } = {}) {
     Object.assign(this.controls, {
       minDistance,
