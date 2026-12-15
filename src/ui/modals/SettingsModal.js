@@ -6,9 +6,9 @@ import { toast } from '../toast.js';
 import { failText } from '../failText.js';
 
 /**
- * 설정 (#95): 조작 손·조이스틱 감도·데드존, 고개로 시점 넘기기, 카메라 창 보이기·위치.
+ * 설정 (#95): 조작 손·조이스틱 감도·데드존, 고개로 시점 넘기기, 카메라 창 보이기·위치, 소리(#83).
  * 바꾸는 즉시 저장·반영한다 (확인 버튼 없음).
- * 음량(#83 효과음)·그래픽 품질(#103 성능 모드)은 해당 기능이 생기면 여기에 붙인다.
+ * 그래픽 품질(#103 성능 모드)은 해당 기능이 생기면 여기에 붙인다.
  */
 export function openSettingsModal() {
   const { defaults, limits } = gameApi.getSettingsSchema();
@@ -67,6 +67,9 @@ export function openSettingsModal() {
     headTurn: toggle('headTurn', '고개를 돌려 시점 넘기기'),
     camera: toggle('cameraVisible', '"내 모습" 카메라 창·모션 게이지 보이기 (V 키)'),
     position: choice('cameraPosition', [['left', '↙ 왼쪽 아래'], ['right', '↘ 오른쪽 아래']]),
+    muted: toggle('soundMuted', '모든 소리 끄기 (상단 🔊 버튼과 같아요)'),
+    bgm: slider('bgmVolume', '배경음 음량', (v) => `${v}%${v === defaults.bgmVolume ? ' (기본)' : ''}`),
+    sfx: slider('sfxVolume', '효과음 음량', (v) => `${v}%${v === defaults.sfxVolume ? ' (기본)' : ''}`),
   };
 
   const render = (s = gameApi.getSettings()) => Object.values(controls).forEach((c) => c.render(s));
@@ -81,9 +84,13 @@ export function openSettingsModal() {
     h('h3', { class: 'setting-section' }, '📷 카메라 창'),
     row('보이기', controls.camera),
     row('위치', controls.position),
+    h('h3', { class: 'setting-section' }, '🔊 소리'),
+    row('음소거', controls.muted),
+    row('배경음', controls.bgm),
+    row('효과음', controls.sfx),
     // modal-action을 붙이지 않는다: 열 때 이 버튼에 포커스가 가면 Enter 한 번에 설정이 초기화된다
     h('button', { class: 'btn btn-ghost setting-reset', type: 'button', onClick: () => gameApi.resetSettings() }, '기본값으로 되돌리기'),
-    h('p', { class: 'hint' }, '바꾸면 바로 적용되고 저장돼요. 음량·그래픽 품질은 효과음·성능 모드가 추가되면 생겨요.'),
+    h('p', { class: 'hint' }, '바꾸면 바로 적용되고 저장돼요. 그래픽 품질은 성능 모드가 추가되면 생겨요.'),
   );
   render();
   return modal;

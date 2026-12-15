@@ -96,7 +96,7 @@ export const gameApi = {
 
   // ---------- 설정 (#95) ----------
 
-  /** @returns {{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition }} 읽기 전용 */
+  /** @returns {{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition, soundMuted, bgmVolume, sfxVolume }} 읽기 전용 */
   getSettings: () => settings.get(),
 
   /** 기본값과 슬라이더 범위 */
