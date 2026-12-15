@@ -16,6 +16,7 @@ import {
  */
 
 const LOOKAHEAD = 0.15; // 초: 이만큼 앞까지 미리 예약
+const LONG_LOOKAHEAD = 6; // 초: 화면이 몇 초씩 멈추는 동안(첫 로딩)에는 이만큼 앞까지
 const TICK_MS = 25;
 const TRACK_FADE = 0.35;
 const BGM_BASE = 0.32; // 배경음 100%일 때 실제 크기 (잔잔하게 깔리도록)
@@ -48,7 +49,8 @@ export class SoundEngine {
   #motor = null;
   #settings = { soundMuted: false, bgmVolume: 50, sfxVolume: 80 };
 
-  #track = null; // { name, voices, ticks, tickTime } | { pending }
+  #track = null; // { name, voices, ticks, tickTime, out, verb } | { pending } | { preparing }
+  #longLookahead = false;
   #wantedTrack = null;
   #tick = 0;
   #nextTickTime = 0;
@@ -112,6 +114,14 @@ export class SoundEngine {
     this.#timer = setInterval(() => this.#schedule(), TICK_MS);
     document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()));
     if (this.#wantedTrack) this.playTrack(this.#wantedTrack);
+  }
+
+  /**
+   * 화면이 몇 초씩 멈추는 동안(첫 로딩) 배경음이 끊기지 않게: 음을 몇 초 앞까지 미리 예약하고,
+   * 악기 소리도 나눠 계산하지 않고 한 번에 만든다. 끄면 평소대로 (이미 예약한 음은 그대로 연주된다)
+   */
+  setLongLookahead(enabled) {
+    this.#longLookahead = enabled;
   }
 
   /** 음소거·음량 반영 ({ soundMuted, bgmVolume, sfxVolume }) */
@@ -229,6 +239,7 @@ export class SoundEngine {
       return;
     }
     fade.linearRampToValueAtTime(0, now + TRACK_FADE);
+    this.#silence(this.#track, now + TRACK_FADE);
     this.#track = { name: null, pending: name };
     this.#switchAt = now + TRACK_FADE;
   }
@@ -249,10 +260,11 @@ export class SoundEngine {
     }
     const preparing = { name, preparing: true };
     this.#track = preparing;
+    const budget = this.#longLookahead ? Infinity : 8; // 멈추는 동안엔 나눠 하면 오히려 늦게 시작한다
     const step = () => {
       if (this.#track !== preparing) return; // 그 사이 다른 곡으로 바뀜
       const started = performance.now();
-      while (todo.length && performance.now() - started < 8) this.#sample(...todo.pop());
+      while (todo.length && performance.now() - started < budget) this.#sample(...todo.pop());
       if (todo.length) setTimeout(step, 0);
       else this.#beginTrack(name, voices, track);
     };
@@ -261,7 +273,19 @@ export class SoundEngine {
 
   #beginTrack(name, voices, track) {
     const at = this.ctx.currentTime + 0.05;
-    this.#track = { name, voices, ticks: Math.max(...voices.map((v) => v.ticks)), tickTime: 60 / track.bpm / track.stepsPerBeat };
+    // 곡마다 자기 출구를 둔다: 멀리 미리 예약해 둔 음도 곡을 바꿀 때 이 출구만 막으면 같이 멈춘다
+    const out = this.ctx.createGain();
+    out.connect(this.#buses.track);
+    const verb = this.ctx.createGain();
+    verb.connect(this.#buses.trackVerb);
+    this.#track = {
+      name,
+      voices,
+      ticks: Math.max(...voices.map((v) => v.ticks)),
+      tickTime: 60 / track.bpm / track.stepsPerBeat,
+      out,
+      verb,
+    };
     this.#tick = 0;
     this.#nextTickTime = at;
     const fade = this.#buses.track.gain;
@@ -279,9 +303,10 @@ export class SoundEngine {
       return;
     }
     const { voices, ticks, tickTime } = this.#track;
+    const lookahead = this.#longLookahead ? LONG_LOOKAHEAD : LOOKAHEAD;
     // 탭이 오래 멈췄다 돌아오면 밀린 음을 몰아 치지 않고 지금부터 이어 간다
     if (this.#nextTickTime < now - 0.25) this.#nextTickTime = now + 0.05;
-    while (this.#nextTickTime < now + LOOKAHEAD) {
+    while (this.#nextTickTime < now + lookahead) {
       for (const voice of voices) {
         const event = voice.byTick.get(this.#tick % voice.ticks);
         if (event) this.#instrument(voice, event, this.#nextTickTime, tickTime);
@@ -291,9 +316,18 @@ export class SoundEngine {
     }
   }
 
+  /** 곡의 출구를 at에 막고 조금 뒤 떼어 낸다 (미리 예약해 둔 음까지 조용해진다) */
+  #silence(track, at) {
+    if (!track?.out) return;
+    for (const node of [track.out, track.verb]) node.gain.setValueAtTime(0, at);
+    setTimeout(() => {
+      track.out.disconnect();
+      track.verb.disconnect();
+    }, (at - this.ctx.currentTime + 0.1) * 1000);
+  }
+
   #instrument({ instrument, gain, pan, reverb }, { freqs, len }, at, tickTime) {
-    const out = this.#buses.track;
-    const verb = this.#buses.trackVerb;
+    const { out, verb } = this.#track;
     if (instrument === 'saw') {
       this.#playSaw(freqs, { at, dur: len * tickTime * 0.95, gain, pan, reverb, out, verb });
     } else if (!PITCHED.has(instrument)) {
