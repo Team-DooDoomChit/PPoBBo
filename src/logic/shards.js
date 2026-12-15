@@ -43,30 +43,32 @@ export const shards = {
   },
 
   /**
-   * 중복 인형 분해. 조각을 먼저 저장하고, 인형을 빼지 못하면 조각을 되돌린다.
+   * 중복 인형 분해.
+   * 인형을 먼저 빼고 조각을 더한다. 조각을 저장하지 못하면 뺀 인형을 되돌린다.
+   * 어느 저장이 실패해도 조각이 공짜로 늘어나지 않는다 (되돌리기까지 실패하면 인형만 줄어든다).
    * @returns {{ ok: true, gained: number, shards: number, count: number } | { ok: false, reason: string }}
    */
   dismantle(dollId, amount = 1) {
     const doll = getDoll(dollId);
     if (!doll) return { ok: false, reason: 'unknown-doll' };
-    if (!Number.isSafeInteger(amount) || amount < 1) return { ok: false, reason: 'invalid-amount' };
-    const entry = collection.getCollection()[dollId];
-    if (!entry) return { ok: false, reason: 'not-owned' };
-    if (entry.count - amount < 1) return { ok: false, reason: 'last-doll' };
+    const removed = collection.removeDuplicates(dollId, amount); // 개수·보유·1개 남기기 검사 포함
+    if (!removed.ok) return removed;
 
     const before = readShards();
     const gained = DISMANTLE_SHARDS[doll.rarity] * amount;
-    if (!writeShards(before + gained)) return { ok: false, reason: 'save-failed' };
-    const removed = collection.removeDuplicates(dollId, amount);
-    if (!removed.ok) {
-      writeShards(before);
-      return removed;
+    if (!writeShards(before + gained)) {
+      if (!collection.restoreDuplicates(dollId, amount).ok) {
+        console.warn(`[shards] ${dollId} ${amount}개 분해 중 저장 실패: 인형을 되돌리지 못했습니다`);
+      }
+      return { ok: false, reason: 'save-failed' };
     }
     return { ok: true, gained, shards: before + gained, count: removed.entry.count };
   },
 
   /**
-   * 조각으로 아직 없는 인형 얻기. 조각을 먼저 빼고, 도감에 저장하지 못하면 조각을 되돌린다.
+   * 조각으로 아직 없는 인형 얻기.
+   * 조각을 먼저 빼고 인형을 준다. 도감에 저장하지 못하면 조각을 되돌린다.
+   * 어느 저장이 실패해도 인형을 공짜로 얻지 않는다 (되돌리기까지 실패하면 조각만 줄어든다).
    * @returns {{ ok: true, cost: number, shards: number, entry } | { ok: false, reason: string }}
    */
   exchange(dollId) {
@@ -79,7 +81,7 @@ export const shards = {
     if (!writeShards(before - cost)) return { ok: false, reason: 'save-failed' };
     const added = collection.addDoll(dollId);
     if (!added.ok) {
-      writeShards(before);
+      if (!writeShards(before)) console.warn(`[shards] ${dollId} 교환 중 저장 실패: 조각 ${cost}개를 되돌리지 못했습니다`);
       return added;
     }
     return { ok: true, cost, shards: before - cost, entry: added.entry };
