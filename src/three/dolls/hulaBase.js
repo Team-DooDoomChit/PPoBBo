@@ -384,8 +384,20 @@ export function friendMouthAndBlush({ head = standardHead().head, mouthUp = 0 } 
       ink.push(head.faceLine([pt(cx + dx - 6, 390), pt(cx + dx + 6, 362)], px(4), 0.0019)); // 볼 원판 위로 올라오게
     }
   }
-  const line = (list) => list.map(([dx, y]) => pt(dx, y - mouthUp));
-  ink.push(head.faceLine(line([[-34, 394], [-31, 403], [-23, 409], [-13, 409], [-5, 403], [0, 393], [5, 403], [13, 409], [23, 409], [31, 403], [34, 394]]), px(3.2)));
-  ink.push(head.faceLine(line([[-12, 429], [-6, 434], [0, 435.5], [6, 434], [12, 429]]), px(3)));
+  ink.push(...friendMouth({ head, mouthUp }));
   return { ink, blush };
+}
+
+/**
+ * 먼작귀 친구들 입만 (ω 윗선 + 그 아래 작은 미소 선). friendMouthAndBlush와 같은 좌표.
+ * smileUp: 아래 미소 선만 ω 쪽으로 올리는 양 (친구 사진 px).
+ * head는 faceLine만 있으면 된다 (softBody.createSurface().face()처럼 다른 표면에 옮겨 그릴 수 있다).
+ */
+export function friendMouth({ head = standardHead().head, mouthUp = 0, smileUp = 0 } = {}) {
+  const { px, pt } = faceFrom({ dx: 90, y: 334.5 });
+  const line = (list) => list.map(([dx, y]) => pt(dx, y - mouthUp));
+  return [
+    head.faceLine(line([[-34, 394], [-31, 403], [-23, 409], [-13, 409], [-5, 403], [0, 393], [5, 403], [13, 409], [23, 409], [31, 403], [34, 394]]), px(3.2)),
+    head.faceLine(line([[-12, 429], [-6, 434], [0, 435.5], [6, 434], [12, 429]].map(([dx, y]) => [dx, y - smileUp])), px(3)),
+  ];
 }
