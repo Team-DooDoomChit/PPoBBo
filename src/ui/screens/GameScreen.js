@@ -28,6 +28,10 @@ export function GameScreen(ctx, { machineId }) {
 
   const statusText = h('div', { class: 'game-status' });
   const timerText = h('div', { class: 'game-timer' });
+  // 천장(#87): 연속 실패로 집게 힘이 올라가 있으면 작게 알려 준다 (수치는 숨긴다)
+  const pityBadge = h('div', { class: 'pity-badge', title: '계속 실패하면 집게 힘이 조금씩 세져요. 인형을 뽑으면 원래대로 돌아가요' }, '💪 집게 힘 UP');
+  const renderPity = ({ bonus }) => (pityBadge.hidden = !(bonus > 0));
+  renderPity(gameApi.getPity(machineId));
   let shownSeconds = null;
   const backBtn = h('button', { class: 'btn btn-ghost back-btn', onClick: () => router.go('select', { machineId }) }, '← 나가기');
   const motionHint = h(
@@ -99,6 +103,7 @@ export function GameScreen(ctx, { machineId }) {
     eventBus.on('claw:state', mine(({ state }) => render(state))),
     eventBus.on('claw:grab', mine(({ success, dollId }) => dollId && toast(success ? '잡았다!' : '앗, 놓쳤다...', { type: success ? 'good' : 'warn' }))),
     eventBus.on('claw:slip', mine(() => toast('으악, 떨어졌다!', { type: 'warn' }))),
+    eventBus.on('pity:changed', mine(renderPity)),
     eventBus.on('doll:won', mine(({ dollId }) => queueMicrotask(() => showPrize(dollId)))),
     eventBus.on('collection:error', onSaveFailed),
     eventBus.on('input:coin', insertCoin),
@@ -125,6 +130,7 @@ export function GameScreen(ctx, { machineId }) {
       'div',
       { class: 'game-panel' },
       timerText,
+      pityBadge,
       statusText,
       h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
       motionHint,

@@ -305,6 +305,16 @@
   text-shadow: 0 0 10px rgba(255, 210, 63, 0.6);
 }
 
+.pity-badge {
+  font-size: 14px;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 2px 12px;
+  background: rgba(255, 210, 63, 0.12);
+  animation: pop-in 0.3s ease;
+}
+
 .game-status {
   font-size: 18px;
   background: var(--panel);
