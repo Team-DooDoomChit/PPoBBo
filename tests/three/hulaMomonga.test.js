@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
 import { buildHulaMomonga } from '../../src/three/dolls/hulaMomonga.js';
+import { momongaWhiskersGeometry } from '../../src/three/dolls/scarfDolls.js';
 import { createDollMesh, disposeDollMesh } from '../../src/three/DollFactory.js';
 import { dollProfile } from '../../src/physics/DollBody.js';
 import { getDoll } from '../../src/data/dolls.js';
@@ -19,8 +20,17 @@ const meshes = (group) => {
 };
 const boxOf = (mesh) => new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position);
 
-test('인형 하나는 재질 수만큼(11개)의 메시만 만든다', () => {
-  assert.equal(meshes(build()).length, 11);
+test('인형 하나는 재질 수만큼(12개)의 메시만 만든다', () => {
+  assert.equal(meshes(build()).length, 12);
+});
+
+test('볼 옆은 호빵 모몽가와 같은 평평한 수염 판 + 수염 선이다 (구름 모양 털 뭉치가 아니다)', () => {
+  const whiskers = momongaWhiskersGeometry();
+  const [, pad, ink] = meshes(build());
+  assert.equal(pad.geometry, whiskers.pad);
+  assert.equal(ink.geometry, whiskers.ink);
+  const { min, max } = boxOf(pad);
+  assert.ok(max.z - min.z < 0.02, `판이 앞뒤로 얇다 (두께 ${(max.z - min.z).toFixed(4)})`);
 });
 
 test('모양 지오메트리와 몸 외 재질은 모든 인형이 공유하고, 몸 색만 인형마다 다르다', () => {
@@ -30,7 +40,7 @@ test('모양 지오메트리와 몸 외 재질은 모든 인형이 공유하고,
   const b = meshes(build(furB));
   a.forEach((m, i) => assert.equal(m.geometry, b[i].geometry, `${i}번 지오메트리 공유`));
   assert.equal(a[0].material, furA);
-  assert.equal(a[1].material, furA, '털 뭉치도 몸 색');
+  assert.equal(a[1].material, furA, '수염 판도 몸 색');
   assert.equal(b[0].material, furB);
   a.slice(2).forEach((m, i) => assert.equal(m.material, b[i + 2].material, `${i + 2}번 재질 공유`));
 });
@@ -55,12 +65,12 @@ test('앞뒤 어디서 봐도 머리 바로 아래에서 치마가 시작해 목
   }
 });
 
-test('귀·털 뭉치까지 모델 크기와 물리 충돌체가 맞는다', () => {
+test('귀·수염 판까지 모델 크기와 물리 충돌체가 맞는다', () => {
   const box = new THREE.Box3().setFromObject(build());
   const { top } = dollProfile('hulaMomonga');
   assert.ok(Math.abs(box.max.y - top) < 0.005, `모델 ${box.max.y.toFixed(3)} / 충돌체 ${top}`);
   assert.ok(Math.abs(box.min.y - -0.065) < 0.004, `치마 아래 끝 ${box.min.y.toFixed(3)}`);
-  assert.ok(box.max.x < 0.1 && box.min.x > -0.1, `털 뭉치 좌우 끝 ${box.min.x.toFixed(3)} ~ ${box.max.x.toFixed(3)}`);
+  assert.ok(box.max.x < 0.09 && box.min.x > -0.09, `수염 판 좌우 끝 ${box.min.x.toFixed(3)} ~ ${box.max.x.toFixed(3)}`);
 });
 
 test('인형을 정리해도 공유 지오메트리는 해제하지 않는다 (다른 인형이 계속 쓴다)', () => {
