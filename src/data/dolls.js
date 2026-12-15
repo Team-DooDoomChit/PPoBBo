@@ -14,7 +14,7 @@ export const DOLLS = [
   { id: 'cat-hula', name: '인어섬 하치와레', machineId: 'bear', type: 'hulaCat', rarity: 'common', color: 0xfbfbfd, sub: 0x8fa3ea },
   { id: 'bunny-hula', name: '인어섬 우사기', machineId: 'bear', type: 'hulaBunny', rarity: 'common', color: 0xf5ebdf, sub: 0xeec3d2 }, // #59
   { id: 'momonga-hula', name: '인어섬 모몽가', machineId: 'bear', type: 'hulaMomonga', rarity: 'common', color: 0xfafafc, sub: 0xdde8f6 }, // #65
-  { id: 'rakko-hula', name: '인어섬 랏코', machineId: 'bear', type: 'hulaRakko', rarity: 'common', color: 0xfbfbfd, sub: 0x2a2a2e },
+  { id: 'rakko-hula', name: '인어섬 랏코', machineId: 'bear', type: 'hulaRakko', rarity: 'common', color: 0xfcecd2, sub: 0x2a2a2e },
   { id: 'shisa-hula', name: '인어섬 시사', machineId: 'bear', type: 'hulaShisa', rarity: 'common', color: 0xfaf0cc, sub: 0xf5a23f },
   { id: 'kurimanju-hula', name: '인어섬 밤만쥬', machineId: 'bear', type: 'hulaKurimanju', rarity: 'common', color: 0xf6d3b7, sub: 0x6f4831 },
 

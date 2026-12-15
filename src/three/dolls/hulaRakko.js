@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BASE, Z, buildCrown, buildSkirt, faceFrom, hulaMesh, limb, mergeAll, placed, skirtFrom, skirtHips, standardBody, standardEyes, standardHead, STD_SKIRT } from './hulaBase.js';
 
 /**
- * 인어섬 랏코: 흰 꽃 화관 + 풀 치마를 입은 흰 랏코. 머리 양옆의 작고 둥근 검은 귀, 몸 색 팔·다리, 이마의 노란 X 자국.
+ * 인어섬 랏코: 흰 꽃 화관 + 풀 치마를 입은 크림색 랏코. 머리 양옆의 작고 둥근 검은 귀, 검은 팔·다리, 이마의 노란 X 자국.
  *
  * 원점 = 몸통 중심, +Y = 위, +Z = 얼굴 정면 (DollFactory와 같다). 단위 m.
  * 머리·몸·치마는 다른 인어섬 인형과 같은 표준 체형(hulaBase.standardHead/standardBody/STD_SKIRT)을 쓴다.
@@ -19,7 +19,7 @@ const BODY_DEPTH = 0.75; // 몸통·치마 앞뒤 두께 / 좌우 폭 (다른 �
 
 const mat = (color, roughness = 0.9, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 const MAT = {
-  black: mat(0x1c1c1f, 0.55), // 귀 (살짝 윤이 나는 검은 천)
+  black: mat(0x1c1c1f, 0.55), // 귀·팔·다리 (살짝 윤이 나는 검은 천)
   ink: mat(0x141414, 0.5), // 수놓은 검은 선
   white: mat(0xffffff, 0.3),
   blush: mat(0xd9a8b0),
@@ -36,28 +36,34 @@ const MAT = {
 const SKIRT = skirtFrom({ ...STD_SKIRT, count: 26, width: 0.0038 });
 
 function buildBody() {
+  const [torso, ...legs] = standardBody(BODY_DEPTH);
+  legs.forEach((g) => g.dispose());
   return mergeAll([
     HEAD.geometry(),
     skirtHips(BODY_DEPTH, SKIRT), // 치마 속 몸 아랫부분 (치마 속이 비어 보이지 않게)
-    // 몸통·다리: 다른 인어섬 인형과 같은 둥근 몸. 허리 위로 몸 윗부분이 보이고 그 아래가 치마다.
-    ...standardBody(BODY_DEPTH),
-    // 팔: 목보다 살짝 아래 몸통 윗부분 어깨에서 아래·바깥으로 내린 짧고 둥근 팔 (다른 인어섬 인형과 같은 자리, 몸 색)
-    ...[-1, 1].map((sx) => limb([sx * 0.024, -0.011, 0.006], [sx * 0.05, -0.025, 0.011], 0.0072, 0.008)),
+    // 몸통: 다른 인어섬 인형과 같은 둥근 몸. 허리 위로 몸 윗부분이 보이고 그 아래가 치마다. (다리는 검은색이라 buildBlack에)
+    torso,
   ]);
 }
 
 // 귀: 머리 높이 53%, 옆(살짝 뒤쪽)에서 머리 밖으로 약 7mm 튀어나온 둥근 혹. 옆에서 보면 앞뒤로 조금 긴 타원.
 const EAR = { t: 0.53, angle: Math.PI / 2 + 0.1, out: 0.009, height: 0.0105, length: 0.012 };
 
-/** 검은 귀 두 개 */
-function buildEars() {
+/** 검은 귀 두 개 + 검은 팔 두 개 + 검은 다리 두 개 */
+function buildBlack() {
   const parts = [];
   const y = HEAD.at(EAR.t);
   for (const sx of [-1, 1]) {
     const { point, normal } = HEAD.ringPoint(y, sx * EAR.angle, -0.002); // 밑동은 머리 속에 묻는다
     const quat = new THREE.Quaternion().setFromUnitVectors(Z, normal);
     parts.push(placed(BASE.sphere, { pos: point.toArray(), quat, scale: [EAR.length, EAR.height, EAR.out] }));
+    // 팔: 목보다 살짝 아래 몸통 윗부분 어깨에서 아래·바깥으로 내린 짧고 둥근 팔 (다른 인어섬 인형과 같은 자리)
+    parts.push(limb([sx * 0.024, -0.011, 0.006], [sx * 0.05, -0.025, 0.011], 0.0072, 0.008));
   }
+  // 다리: 다른 인어섬 인형과 같은 짧은 두 다리 (치마 아래로 보인다)
+  const [torso, ...legs] = standardBody(BODY_DEPTH);
+  torso.dispose();
+  parts.push(...legs);
   return mergeAll(parts);
 }
 
@@ -111,7 +117,7 @@ function sharedGeometry() {
   if (!shared) {
     shared = {
       body: buildBody(),
-      ears: buildEars(),
+      black: buildBlack(),
       skirt: buildSkirt({ depth: BODY_DEPTH }, SKIRT),
       crown: buildCrown(HEAD, CROWN),
       scar: buildScar(),
@@ -130,7 +136,7 @@ export function buildHulaRakko(group, doll, { fur }) {
   const g = sharedGeometry();
   group.add(
     hulaMesh(g.body, fur),
-    hulaMesh(g.ears, MAT.black),
+    hulaMesh(g.black, MAT.black),
     hulaMesh(g.skirt.front, MAT.skirt),
     hulaMesh(g.skirt.back, MAT.skirtDeep, false),
     hulaMesh(g.crown.petals, MAT.petal),
