@@ -38,18 +38,18 @@ const won = (machineId, dollId, round) => eventBus.emit('doll:won', { machineId,
 const end = (machineId, round) => eventBus.emit('claw:round-end', { machineId, round });
 
 test('한 판: 시작(코인 방식) → 내리기 → 집기 → 획득 → 끝', () => {
-  eventBus.emit('game:coin', { machineId: 'chick', source: 'motion' });
-  ready('chick', 1);
-  eventBus.emit('game:drop', { machineId: 'chick', source: 'keyboard' });
-  eventBus.emit('claw:grab', { machineId: 'chick', success: true, dollId: 'cat-black', chance: 0.7, round: 1 });
-  won('chick', 'cat-black', 1);
-  end('chick', 1);
+  eventBus.emit('game:coin', { machineId: 'bunny', source: 'motion' });
+  ready('bunny', 1);
+  eventBus.emit('game:drop', { machineId: 'bunny', source: 'keyboard' });
+  eventBus.emit('claw:grab', { machineId: 'bunny', success: true, dollId: 'cat-scarf', chance: 0.7, round: 1 });
+  won('bunny', 'cat-scarf', 1);
+  end('bunny', 1);
   assert.deepEqual(sent, [
-    ['round_start', { machine: 'chick', coin: 'motion' }],
-    ['drop', { machine: 'chick', source: 'keyboard' }],
-    ['grab', { target: 'chick:rare', result: 'hit:p0' }],
-    ['doll_won', { machine: 'chick', doll: 'cat-black' }],
-    ['round_end', { machine: 'chick', count: 1 }],
+    ['round_start', { machine: 'bunny', coin: 'motion' }],
+    ['drop', { machine: 'bunny', source: 'keyboard' }],
+    ['grab', { target: 'bunny:common', result: 'hit:p0' }],
+    ['doll_won', { machine: 'bunny', doll: 'cat-scarf' }],
+    ['round_end', { machine: 'bunny', count: 1 }],
   ]);
   assertAllowedProps();
 });
