@@ -19,6 +19,10 @@ const SCARF_SPHERES = [
   { r: DOLL_SHAPE.bodyRadius, y: 0 }, // 몸통 + 머리 아래쪽 (머리 반폭 0.061)
   { r: 0.042, y: 0.042 }, // 머리 위쪽 (위쪽 끝 0.084)
 ];
+const KNIGHT_SPHERES = [
+  { r: DOLL_SHAPE.bodyRadius, y: 0 },
+  { r: 0.046, y: 0.049 },
+];
 const BASE_SPHERES = {
   keychainBunny: SCARF_SPHERES,
   keychainCat: SCARF_SPHERES,
@@ -34,6 +38,37 @@ const BASE_SPHERES = {
   hulaBunny: SCARF_SPHERES,
   hulaMomonga: SCARF_SPHERES,
   hulaRakko: SCARF_SPHERES,
+  hulaShisa: SCARF_SPHERES,
+  hulaKurimanju: SCARF_SPHERES,
+  // 갑옷씨 시리즈: 몸통 구(어깨 덮개 끝 ±0.063까지) + 투구 구 (투구 반폭 0.046, 위 끝 0.095 = 두건 위). 다리는 상자로 더한다
+  knightPouch: KNIGHT_SPHERES,
+  knightPlain: KNIGHT_SPHERES,
+  knightCloth: KNIGHT_SPHERES,
+  // 갑옷 시사: 얼굴·턱은 인어섬 시사와 같고 윗머리가 높은 머리 + 갑옷 모자 (위 끝 0.092)
+  knightShisa: [
+    { r: DOLL_SHAPE.bodyRadius, y: 0 },
+    { r: 0.044, y: 0.048 },
+  ],
+  // 인어 시리즈
+  // 세이렌: 다른 인형보다 훨씬 크다. 몸통 구 + 큰 머리 구 (머리 반폭 0.08, -0.007 ~ 0.123), 꼬리·팔·귀·볼은 상자로 더한다
+  bigMermaid: [
+    { r: DOLL_SHAPE.bodyRadius, y: 0 },
+    { r: 0.068, y: 0.058 },
+  ],
+  // 아기 인어: 아주 작다 (가로 -0.051 ~ 0.04, 높이 -0.0355 ~ 0.05). 몸통 구(아래 끝 = 꼬리 바닥) + 머리 구
+  smallMermaid: [
+    { r: 0.0355, y: 0 },
+    { r: 0.03, y: 0.0195 },
+  ],
+  // 한잎이·두잎이: 먼작귀 친구들과 같은 몸 + 1.12배 큰 호빵 머리 (반폭 0.068, 위 끝 0.092)
+  leafOne: [
+    { r: DOLL_SHAPE.bodyRadius, y: 0 },
+    { r: 0.047, y: 0.045 },
+  ],
+  leafTwo: [
+    { r: DOLL_SHAPE.bodyRadius, y: 0 },
+    { r: 0.047, y: 0.045 },
+  ],
 };
 
 /**
@@ -63,10 +98,48 @@ const EXTRA_SHAPES = {
     { half: [0.054, 0.0056, 0.008], y: 0.0896, z: -0.004 }, // 둥근 귀 두 개 중 머리 위로 나온 부분 0.084 ~ 0.0951 (좌우 끝 ±0.054)
   ],
   hulaRakko: [{ half: [0.067, 0.022, 0.044], y: 0.028 }], // 머리 구보다 넓은 볼 쪽 + 옆의 검은 귀 (좌우 끝 ±0.067, 귀 0.024 ~ 0.047)
+  hulaShisa: [
+    { half: [0.059, 0.022, 0.044], y: 0.028 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.061)
+    { half: [0.077, 0.0355, 0.018], y: 0.0315 }, // 머리 양옆 갈기 3개씩 (좌우 끝 ±0.077, y -0.004 ~ 0.067, 앞뒤 ±0.017)
+    { half: [0.045, 0.0055, 0.009], y: 0.0786, z: 0.012 }, // 머리 위로 솟은 뾰족 귀 끝 0.073 ~ 0.0841 (좌우 끝 ±0.045)
+  ],
+  hulaKurimanju: [
+    { half: [0.059, 0.022, 0.044], y: 0.028 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.061)
+    { half: [0.034, 0.0045, 0.03], y: 0.0815 }, // 표준 머리보다 살짝 높고 둥근 윗머리 + 뚜껑·화관 (위 끝 0.086)
+  ],
+  // 갑옷씨 시리즈: 몸통 구 아래로 나온 긴 다리 (발바닥 -0.086, 좌우 ±0.027, 발끝 z 0.021)
+  knightPouch: [
+    { half: [0.027, 0.0105, 0.019], y: -0.0755, z: 0.002 },
+    { half: [0.014, 0.016, 0.01], x: -0.039, y: -0.041, z: 0.031 }, // 왼쪽 허리 토끼 파우치 (몸통 구 밖으로 나온 부분)
+  ],
+  knightPlain: [{ half: [0.027, 0.0105, 0.019], y: -0.0755, z: 0.002 }],
+  knightCloth: [{ half: [0.027, 0.0105, 0.019], y: -0.0755, z: 0.002 }],
+  knightShisa: [
+    { half: [0.061, 0.022, 0.045], y: 0.028 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.061)
+    { half: [0.077, 0.0235, 0.018], y: 0.0195 }, // 양옆 갈기 아래 2개 (맨 위는 모자에 가려 없다)
+  ],
+  bigMermaid: [
+    { half: [0.06, 0.0165, 0.052], y: -0.08 }, // 몸통 구 아래로 나온 둥근 꼬리 바닥 (-0.0965)
+    { half: [0.08, 0.036, 0.062], y: 0.052 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.08)
+    { half: [0.075, 0.009, 0.012], y: 0.13, z: -0.008 }, // 귀 두 개 중 머리 위로 나온 부분 (위 끝 0.139)
+    { half: [0.102, 0.016, 0.014], y: 0.0, z: 0.009 }, // 옆으로 벌린 지느러미 팔 (좌우 끝 ±0.102)
+  ],
+  smallMermaid: [
+    { half: [0.008, 0.0075, 0.005], x: -0.043, y: -0.0165, z: 0.003 }, // 옆으로 말려 올라간 꼬리지느러미 (x -0.051 ~ -0.035)
+    { half: [0.0395, 0.0055, 0.006], y: -0.003, z: 0.004 }, // 작은 지느러미 팔 (좌우 끝 ±0.04)
+  ],
+  leafOne: [
+    { half: [0.066, 0.025, 0.048], y: 0.03 }, // 머리 구보다 넓은 볼 쪽 (반폭 0.068)
+    { half: [0.012, 0.019, 0.005], y: 0.114 }, // 정수리 잎 한 장 (0.095 ~ 0.133)
+  ],
+  leafTwo: [
+    { half: [0.066, 0.025, 0.048], y: 0.03 },
+    { half: [0.03, 0.0145, 0.006], y: 0.1075 }, // 양쪽으로 벌어진 잎 두 장 (0.093 ~ 0.122)
+  ],
 };
 
 // 집게가 붙잡는 높이: 기본은 머리, 호빵 우사기는 귀 아래쪽, 호빵 하치와레·치이카와는 머리 위쪽
-const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058, hulaRakko: 0.058 };
+const GRAB_Y = { keychainBunny: 0.1, keychainCat: 0.058, keychainHamster: 0.058, keychainMomonga: 0.058, hulaHamster: 0.058, hulaCat: 0.058, hulaBunny: 0.058, hulaMomonga: 0.058, hulaRakko: 0.058, hulaShisa: 0.058, hulaKurimanju: 0.058, knightPouch: 0.06, knightPlain: 0.06, knightCloth: 0.06, knightShisa: 0.058, bigMermaid: 0.06, smallMermaid: 0.02, leafOne: 0.058, leafTwo: 0.058 };
 
 /**
  * 인형 종류별 물리 치수.

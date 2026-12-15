@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MACHINE_SPEC, PLAY_FLOOR_Y, GLASS_TOP_Y } from './machineSpec.js';
 import { createTextTexture } from './textures.js';
 import { loadModel } from './ModelLoader.js';
+import { createMachinePoster } from './machinePoster.js';
 
 const { width, depth, innerHalf, chute, claw, panel } = MACHINE_SPEC;
 
@@ -149,6 +150,11 @@ export class ClawMachine {
       pane.renderOrder = 1;
       this.cabinet.add(pane);
     });
+
+    // 안쪽 뒷면 미니 포스터: 이 기계에서 나오는 인형 사진 (인형·집게에 가리지 않게 위쪽에, 유리 바로 앞)
+    const poster = createMachinePoster(this.config);
+    poster.position.set(0, PLAY_FLOOR_Y + 0.56, -half + 0.006);
+    this.cabinet.add(poster);
 
     // 모서리 기둥
     const postGeo = new THREE.BoxGeometry(0.05, h, 0.05);

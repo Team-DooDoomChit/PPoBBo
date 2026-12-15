@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.png" alt="PPoBBo 로고: 분홍 리본을 단 곰이 분홍 PPoBBo 글자 위에 매달려 있는 픽셀 그림" width="320">
+</p>
+
 # 🧸 PPoBBo
 
 웹캠 모션 인식으로 조작하는 3D 인형뽑기 오락실
