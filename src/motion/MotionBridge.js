@@ -33,6 +33,11 @@ export class MotionBridge {
     this.joystick = { ...JOYSTICK_DEFAULTS, ...joystick };
   }
 
+  /** 조이스틱 감도·데드존 바꾸기 (설정 #95). 다음 프레임부터 바로 적용된다 */
+  setJoystick(config) {
+    this.joystick = { ...JOYSTICK_DEFAULTS, ...config };
+  }
+
   /** 조이스틱을 쥐고 있는지 (카메라 창 안내용) */
   get gripping() {
     return this.#base !== null;

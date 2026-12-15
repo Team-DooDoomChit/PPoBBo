@@ -16,6 +16,15 @@ export const JOYSTICK_DEFAULTS = Object.freeze({
 
 const clamp = (v) => Math.max(-1, Math.min(1, v));
 
+/**
+ * 설정 화면 값(#95) → 조이스틱 설정.
+ * @param {number} angleDeg 끝까지(±1) 기울이는 손 각도 (도)
+ * @param {number} deadzonePct 가운데에서 움직이지 않는 범위 (%)
+ */
+export function joystickConfig(angleDeg, deadzonePct) {
+  return { range: (angleDeg * Math.PI) / 180, deadzone: deadzonePct / 100 };
+}
+
 /** 데드존을 빼고 나머지 구간을 다시 0~1로 늘린다 (데드존 경계에서 값이 튀지 않게) */
 export function applyDeadzone(v, deadzone) {
   const a = Math.abs(v);
