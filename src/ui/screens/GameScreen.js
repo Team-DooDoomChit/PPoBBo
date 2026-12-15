@@ -42,10 +42,15 @@ export function GameScreen(ctx, { machineId }) {
     { class: 'hint controls-hint', hidden: true },
     '✊ 쥐고 기울이기: 이동 (펴면 멈춤) · 🖐 손바닥 누르기: 내리기 · 👌 OK: 코인 · 고개 돌리기: 시점',
   );
-  const coinBtn = h('button', { class: 'btn btn-primary btn-lg', onClick: insertCoin }, `🪙 코인 넣기 (${formatGold(machine.price)})`);
-  const dropBtn = h('button', { class: 'btn btn-drop btn-lg', onClick: () => game.claw.drop() }, '▼ 내리기');
+  const coinBtn = h('button', { class: 'btn btn-primary btn-lg', onClick: () => insertCoin('button') }, `🪙 코인 넣기 (${formatGold(machine.price)})`);
+  const dropBtn = h('button', { class: 'btn btn-drop btn-lg', onClick: dropByButton }, '▼ 내리기');
 
-  function insertCoin() {
+  function dropByButton() {
+    if (game.claw.drop()) eventBus.emit('game:drop', { machineId, source: 'button' });
+  }
+
+  /** @param {'button' | 'keyboard' | 'motion'} source 코인을 넣은 방식 (분석 이벤트 #104) */
+  function insertCoin(source) {
     if (game.claw.isPlaying) return;
     const result = gameApi.spendGold(machine.price);
     if (!result.ok) {
@@ -58,7 +63,7 @@ export function GameScreen(ctx, { machineId }) {
       eventBus.emit('ui:open-modal', { name: 'charge' });
       return;
     }
-    game.claw.startRound();
+    if (game.claw.startRound()) eventBus.emit('game:coin', { machineId, source });
   }
 
   function render(state = game.claw.state) {
@@ -113,7 +118,7 @@ export function GameScreen(ctx, { machineId }) {
     )),
     eventBus.on('doll:won', mine(({ dollId }) => queueMicrotask(() => showPrize(dollId)))),
     eventBus.on('collection:error', onSaveFailed),
-    eventBus.on('input:coin', insertCoin),
+    eventBus.on('input:coin', ({ source = 'keyboard' } = {}) => insertCoin(source)),
     // 모션 안내는 카메라가 켜져 있을 때만 (모바일에서 안내가 여러 줄로 꺾이지 않게 줄도 나눴다)
     eventBus.on('motion:started', () => (motionHint.hidden = false)),
     eventBus.on('motion:stopped', () => (motionHint.hidden = true)),
