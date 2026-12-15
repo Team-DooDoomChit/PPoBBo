@@ -10,6 +10,8 @@ import { HandRoleAssigner, chooseControlRole } from './handRoles.js';
 import { HeadTracker } from './HeadTracker.js';
 import { MotionBridge } from './MotionBridge.js';
 import { MotionDebugView } from './MotionDebugView.js';
+import { MotionGauge } from './MotionGauge.js';
+import { motionMeter, EMPTY_METER } from './motionMeter.js';
 
 /**
  * 모션 인식을 앱에 연결한다. (#10, #34, #47)
@@ -20,7 +22,7 @@ import { MotionDebugView } from './MotionDebugView.js';
  * - 한 손으로 조작한다 (#47): 주먹 쥐고 기울이기 = 이동, 펴면 멈춤, 손바닥 누르기 = 집게 내리기, OK 사인 = 코인.
  *   한 손만 보이면 그 손, 두 손이면 조작하던 손을 유지한다. 조작 손이 쉴 때 다른 손이 쥐거나 OK를 하면 넘긴다 (chooseControlRole).
  * - 기계를 골라 게임 화면에 들어가면 카메라가 켜지고, 게임 화면을 나가면 꺼진다.
- * - 게임 중에는 "내 모습" 카메라 창을 보여준다. (V 키로 숨기기/보이기)
+ * - 게임 중에는 "내 모습" 카메라 창과 모션 인식 게이지(#84)를 보여준다. (V 키로 같이 숨기기/보이기)
  * - 기계 선택 화면에서 모델을 미리 받아 두어 게임 시작 때 기다리는 시간을 줄인다.
  * - 고개를 확실히 돌리면 그 방향으로 시점이 45도 넘어간다 (MotionBinding)
  * - R 키: 머리 정면 다시 맞추기 + (쥐고 있으면) 지금 손 자세를 조이스틱 가운데로.
@@ -47,6 +49,7 @@ export function setupMotion() {
   let handState = { left: hand.left.state, right: hand.right.state, index: { left: -1, right: -1 }, control: null };
   let screen = null;
   let failed = null; // 권한 거부 등으로 실패한 이유 (같은 안내를 반복하지 않기 위해)
+  let meter = EMPTY_METER; // 모션 인식 게이지 값 (#84)
 
   const tracker = new MotionTracker({
     onFrame: (frame) => {
@@ -61,6 +64,14 @@ export function setupMotion() {
       handState = { left, right, index: split.index, control };
       const headState = head.update(frame.face, frame.t);
       bridge.push({ hand: control ? handState[control] : null, role: control }, headState);
+      meter = motionMeter({
+        hand: control ? handState[control] : null,
+        role: control,
+        gripping: bridge.gripping,
+        stick: bridge.stick,
+        meter: control ? hand[control].meter(frame.t) : undefined,
+      });
+      gauge.update(meter);
       const notes = [];
       if (headState.detected && !headState.calibrated) notes.push('정면을 보고 잠시 기다려 주세요');
       if (control && !bridge.gripping) notes.push('주먹을 쥐고 기울이면 집게가 움직여요');
@@ -73,6 +84,9 @@ export function setupMotion() {
     },
   });
   const view = new MotionDebugView(tracker.video);
+  const gauge = new MotionGauge();
+  gauge.setActive(false); // 카메라가 켜진 뒤에만 보인다
+  view.attach(gauge.el);
 
   async function start() {
     if (tracker.running) return;
@@ -92,6 +106,7 @@ export function setupMotion() {
     hand.left.reset();
     hand.right.reset();
     view.setStatus(null);
+    gauge.setActive(true);
     eventBus.emit('motion:started');
   }
 
@@ -99,6 +114,8 @@ export function setupMotion() {
   function showError(reason) {
     const text = ERROR_TEXT[reason] ?? '모션 인식을 시작하지 못했어요';
     view.setStatus(`${text}\n\n버튼과 키보드로도 플레이할 수 있어요`);
+    gauge.setActive(false);
+    meter = EMPTY_METER;
     if (failed !== reason) toast(text.split('\n')[0], { type: 'warn', duration: 3500 });
     failed = reason;
     eventBus.emit('motion:error', { reason });
@@ -108,6 +125,8 @@ export function setupMotion() {
     const wasRunning = tracker.running;
     tracker.stop();
     view.hide();
+    gauge.setActive(false);
+    meter = EMPTY_METER;
     bridge.release();
     if (wasRunning) eventBus.emit('motion:stopped');
   }
@@ -145,5 +164,5 @@ export function setupMotion() {
     else if (screen === CAMERA_SCREEN) start();
   });
 
-  return { start, stop, recenter, tracker, roles, hand, head, bridge, view };
+  return { start, stop, recenter, tracker, roles, hand, head, bridge, view, gauge, getMeter: () => meter };
 }

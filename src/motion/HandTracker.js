@@ -57,6 +57,17 @@ export class HandTracker {
     this.state = { ...EMPTY };
   }
 
+  /**
+   * 동작이 어디까지 인식됐는지 (#84 게이지). 상태(state)와 따로 두어 기존 상태 형식은 그대로다.
+   * @param {number} t 시각(초)
+   * @returns {{ okProgress: number, pushCooldown: number }}
+   *   okProgress: OK 사인을 okOnMs 동안 유지하는 진행도 0 ~ 1 (1 = 코인 인식)
+   *   pushCooldown: 손바닥 누르기를 다시 인식하기까지 남은 비율 1 ~ 0
+   */
+  meter(t) {
+    return { okProgress: this.debounce.isOk.progress(t), pushCooldown: this.push.cooldown(t) };
+  }
+
   reset() {
     Object.values(this.debounce).forEach((d) => d.reset());
     this.palmFilter.reset();
