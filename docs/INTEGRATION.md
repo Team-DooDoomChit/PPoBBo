@@ -97,11 +97,11 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 
 | 이벤트 | payload | 시점 |
 | --- | --- | --- |
-| `doll:won` | `{ machineId, dollId }` | 인형이 배출구로 떨어짐 (도감 저장 #13) |
-| `claw:state` | `{ machineId, state }` | 집게 상태 변경 (`idle`, `ready`, `descending`, `grabbing`, `ascending`, `returning`, `releasing`) |
-| `claw:grab` | `{ machineId, success, dollId, chance }` | 집기 시도 결과 |
-| `claw:slip` | `{ machineId, dollId }` | 운반 중 인형이 미끄러짐 |
-| `claw:round-end` | `{ machineId }` | 한 판 종료 |
+| `doll:won` | `{ machineId, dollId, round }` | 인형이 배출구로 떨어짐 (도감 저장 #13). `round` = 그 인형이 나온 판 번호, 어느 판의 결과도 아니면 `null` (판이 끝나고 3초 안에 떨어진 인형은 그 판으로 셈, `src/physics/roundTracker.js`) |
+| `claw:state` | `{ machineId, state, round }` | 집게 상태 변경 (`idle`, `ready`, `descending`, `grabbing`, `ascending`, `returning`, `releasing`) |
+| `claw:grab` | `{ machineId, success, dollId, chance, round }` | 집기 시도 결과 |
+| `claw:slip` | `{ machineId, dollId, round }` | 운반 중 인형이 미끄러짐 |
+| `claw:round-end` | `{ machineId, round }` | 한 판 종료. `claw:*`의 `round` = 진행 중인 판 번호 (모든 기계에서 겹치지 않음, 판이 없으면 `null`) |
 | `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`) |
 
 ### 입력·게임 로직이 발행 → 3D·UI가 처리하는 이벤트
