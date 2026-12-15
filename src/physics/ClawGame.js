@@ -6,6 +6,8 @@ import { createDollMesh, disposeDollMesh } from '../three/DollFactory.js';
 import { pickRandomDoll } from '../data/dolls.js';
 import { MACHINE_SPEC, PLAY_FLOOR_Y } from '../three/machineSpec.js';
 import { eventBus } from '../core/EventBus.js';
+import { pity } from '../logic/pity.js';
+import { RoundTracker } from './roundTracker.js';
 
 const INITIAL_DOLLS = 30;
 const MIN_DOLLS = 20;
@@ -18,6 +20,8 @@ const REFILL_DROP = 0.45;
  * 발생 이벤트 (모두 payload에 machineId 포함):
  *   claw:state { state } / claw:grab { success, dollId } / claw:slip { dollId }
  *   claw:release { dollId } / claw:round-end / doll:won { dollId }
+ * claw:* 에는 진행 중인 판 번호 round, doll:won에는 그 인형이 나온 판 번호 round가 붙는다
+ * (어느 판의 결과도 아니면 null, roundTracker.js 참고).
  */
 export class ClawGame {
   constructor(machine) {
@@ -25,13 +29,15 @@ export class ClawGame {
     this.machineId = machine.config.id;
     this.physics = new PhysicsWorld();
     this.dolls = [];
+    this.rounds = new RoundTracker();
 
     buildMachineColliders(this.physics);
     this.claw = new ClawController({
       machine,
       physics: this.physics,
       getDolls: () => this.dolls,
-      onEvent: (event, payload) => this.#emit(event, payload),
+      onEvent: (event, payload) => this.#onClawEvent(event, payload),
+      getGripBonus: () => pity.getGripBonus(this.machineId), // 천장(#87)
     });
 
     this.#spawnLayers(INITIAL_DOLLS);
@@ -39,6 +45,7 @@ export class ClawGame {
   }
 
   update(dt) {
+    this.rounds.tick(dt);
     this.claw.update(dt);
     this.physics.step(dt);
     this.#checkPrizes();
@@ -106,13 +113,21 @@ export class ClawGame {
       const p = doll.body.position;
       if (isInChute(p)) {
         this.#removeDoll(doll);
-        this.#emit('doll:won', { dollId: doll.data.id });
+        this.#emit('doll:won', { dollId: doll.data.id, round: this.rounds.attribute() });
       } else if (p.y < 0) {
         // 혹시 기계 밖으로 빠진 경우
         this.#removeDoll(doll);
       }
     }
     if (this.claw.state === CLAW_STATE.IDLE && this.dolls.length < MIN_DOLLS) this.#refill();
+  }
+
+  /** 집게 이벤트에 판 번호를 붙인다. round-end는 끝나는 판의 번호를 붙이고 나서 판을 닫는다 */
+  #onClawEvent(event, payload) {
+    if (event === 'claw:state') this.rounds.onState(payload.state);
+    const round = this.rounds.current;
+    if (event === 'claw:round-end') this.rounds.onRoundEnd();
+    this.#emit(event, { ...payload, round });
   }
 
   #emit(event, payload = {}) {

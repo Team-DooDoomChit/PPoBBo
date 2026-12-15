@@ -70,6 +70,39 @@ export const collection = {
   },
 
   /**
+   * 중복 인형 빼기 (분해, #91). 도감에서 사라지지 않도록 1개는 반드시 남긴다.
+   * @returns {{ ok: true, entry } | { ok: false, reason: 'unknown-doll' | 'invalid-amount' | 'not-owned' | 'last-doll' | 'save-failed' }}
+   */
+  removeDuplicates(dollId, amount = 1) {
+    if (!getDoll(dollId)) return { ok: false, reason: 'unknown-doll' };
+    if (!Number.isSafeInteger(amount) || amount < 1) return { ok: false, reason: 'invalid-amount' };
+    const stored = readStored();
+    const prev = stored[dollId];
+    if (!prev) return { ok: false, reason: 'not-owned' };
+    if (prev.count - amount < 1) return { ok: false, reason: 'last-doll' };
+    const entry = { ...prev, count: prev.count - amount };
+    if (!save(KEY, { ...stored, [dollId]: entry })) return { ok: false, reason: 'save-failed' };
+    emitChanged();
+    return { ok: true, entry: { ...entry } };
+  },
+
+  /**
+   * removeDuplicates 되돌리기 (분해 중 조각 저장 실패 시, #91). 얻은 시각은 바꾸지 않는다.
+   * @returns {{ ok: true, entry } | { ok: false, reason: 'unknown-doll' | 'invalid-amount' | 'not-owned' | 'save-failed' }}
+   */
+  restoreDuplicates(dollId, amount = 1) {
+    if (!getDoll(dollId)) return { ok: false, reason: 'unknown-doll' };
+    if (!Number.isSafeInteger(amount) || amount < 1) return { ok: false, reason: 'invalid-amount' };
+    const stored = readStored();
+    const prev = stored[dollId];
+    if (!prev) return { ok: false, reason: 'not-owned' };
+    const entry = { ...prev, count: prev.count + amount };
+    if (!save(KEY, { ...stored, [dollId]: entry })) return { ok: false, reason: 'save-failed' };
+    emitChanged();
+    return { ok: true, entry: { ...entry } };
+  },
+
+  /**
    * 수집률. machineId를 주면 해당 기계 인형만 계산한다.
    * @returns {{ owned: number, total: number, rate: number }} rate는 0~100 정수
    */

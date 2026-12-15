@@ -33,9 +33,19 @@ export class MotionBridge {
     this.joystick = { ...JOYSTICK_DEFAULTS, ...joystick };
   }
 
+  /** 조이스틱 감도·데드존 바꾸기 (설정 #95). 다음 프레임부터 바로 적용된다 */
+  setJoystick(config) {
+    this.joystick = { ...JOYSTICK_DEFAULTS, ...config };
+  }
+
   /** 조이스틱을 쥐고 있는지 (카메라 창 안내용) */
   get gripping() {
     return this.#base !== null;
+  }
+
+  /** 마지막으로 보낸 조이스틱 값 { x, y } (-1 ~ 1, #84 게이지) */
+  get stick() {
+    return { x: this.#sent.joystickX ?? 0, y: this.#sent.joystickY ?? 0 };
   }
 
   /** 지금 손 기울기를 조이스틱 가운데로 삼는다 (R 키, 쥐고 있을 때만 의미 있음) */

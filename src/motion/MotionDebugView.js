@@ -6,7 +6,8 @@ const FACE_POINTS = Object.values(FACE);
 /**
  * 게임 중 "내 모습" 카메라 창. (#8, #10)
  * 좌우 반전된 웹캠 영상 위에 손 관절과 인식된 동작을 그린다. 조작 손(#47)은 동작에 따라 색이 바뀌고, 다른 손은 흐리게 그린다.
- * 위치/크기는 styles/motion.css (.motion-cam)
+ * 카메라 창과 옆에 붙는 표시(모션 인식 게이지 #84)는 한 묶음(.motion-dock)으로 같이 보이고 숨는다 (V 키).
+ * 위치/크기는 styles/motion.css (.motion-dock, .motion-cam)
  */
 export class MotionDebugView {
   constructor(video, parent = document.body) {
@@ -29,15 +30,23 @@ export class MotionDebugView {
     this.statusEl.hidden = true;
 
     this.el.append(this.canvas, label, this.statusEl);
+    this.dock = document.createElement('div');
+    this.dock.className = 'motion-dock';
+    this.dock.append(this.el);
+  }
+
+  /** 카메라 창 옆에 붙일 요소 (같이 보이고 숨는다) */
+  attach(el) {
+    this.dock.append(el);
   }
 
   show() {
-    if (!this.visible) this.parent.append(this.el);
+    if (!this.visible) this.parent.append(this.dock);
     this.visible = true;
   }
 
   hide() {
-    this.el.remove();
+    this.dock.remove();
     this.visible = false;
   }
 

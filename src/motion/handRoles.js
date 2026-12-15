@@ -94,16 +94,20 @@ export class HandRoleAssigner {
  * - 두 손이 보이면 직전에 조작하던 손을 유지한다 (조작 중에 다른 손이 화면에 들어와도 바뀌지 않게).
  *   단, 조작 손이 쉬고 있고(쥐지도 OK도 아님) 다른 손이 쥐거나 OK를 하면 그 손으로 넘긴다.
  *   (예: 왼손으로 조작하는데 마우스를 쥔 오른손이 먼저 화면에 들어와 조작 손이 된 경우)
- * - 처음이면, 한쪽만 쥐거나 OK를 하고 있으면 그 손, 아니면 오른손
+ * - 처음이면, 한쪽만 쥐거나 OK를 하고 있으면 그 손, 아니면 기본 조작 손(설정 #95, 기본 오른손)
  * @param {{ left: number, right: number }} index 손별 순서 (-1 = 없음)
  * @param {'left' | 'right' | null} prev 직전 조작 손
  * @param {{ left?: boolean, right?: boolean }} [active] 손별로 쥐거나 OK를 하고 있는지
+ * @param {'left' | 'right'} [preferred] 기본 조작 손
  * @returns {'left' | 'right' | null}
  */
-export function chooseControlRole(index, prev = null, active = {}) {
+export function chooseControlRole(index, prev = null, active = {}, preferred = 'right') {
   const has = (role) => index[role] >= 0;
   if (has('left') && has('right')) {
-    if (!prev) return active.left && !active.right ? 'left' : 'right';
+    if (!prev) {
+      if (active.left !== active.right) return active.left ? 'left' : 'right';
+      return preferred === 'left' ? 'left' : 'right';
+    }
     const other = prev === 'left' ? 'right' : 'left';
     return active[other] && !active[prev] ? other : prev;
   }

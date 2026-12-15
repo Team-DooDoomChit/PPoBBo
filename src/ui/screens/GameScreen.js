@@ -18,6 +18,9 @@ const STATE_TEXT = {
   [CLAW_STATE.RELEASING]: '두근두근...',
 };
 
+/** 한 판에 얻은 인형 수 → 더블 보너스 표시 이름 (#93) */
+const comboLabel = (count) => (count === 2 ? 'DOUBLE!' : count === 3 ? 'TRIPLE!' : `${count} COMBO!`);
+
 /** 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 획득 팝업 */
 export function GameScreen(ctx, { machineId }) {
   const { arcade, getGame, router, sceneManager, setActiveGame } = ctx;
@@ -28,6 +31,10 @@ export function GameScreen(ctx, { machineId }) {
 
   const statusText = h('div', { class: 'game-status' });
   const timerText = h('div', { class: 'game-timer' });
+  // 천장(#87): 연속 실패로 집게 힘이 올라가 있으면 작게 알려 준다 (수치는 숨긴다)
+  const pityBadge = h('div', { class: 'pity-badge', title: '계속 실패하면 집게 힘이 조금씩 세져요. 인형을 뽑으면 원래대로 돌아가요' }, '💪 집게 힘 UP');
+  const renderPity = ({ bonus }) => (pityBadge.hidden = !(bonus > 0));
+  renderPity(gameApi.getPity(machineId));
   let shownSeconds = null;
   const backBtn = h('button', { class: 'btn btn-ghost back-btn', onClick: () => router.go('select', { machineId }) }, '← 나가기');
   const motionHint = h(
@@ -35,10 +42,15 @@ export function GameScreen(ctx, { machineId }) {
     { class: 'hint controls-hint', hidden: true },
     '✊ 쥐고 기울이기: 이동 (펴면 멈춤) · 🖐 손바닥 누르기: 내리기 · 👌 OK: 코인 · 고개 돌리기: 시점',
   );
-  const coinBtn = h('button', { class: 'btn btn-primary btn-lg', onClick: insertCoin }, `🪙 코인 넣기 (${formatGold(machine.price)})`);
-  const dropBtn = h('button', { class: 'btn btn-drop btn-lg', onClick: () => game.claw.drop() }, '▼ 내리기');
+  const coinBtn = h('button', { class: 'btn btn-primary btn-lg', onClick: () => insertCoin('button') }, `🪙 코인 넣기 (${formatGold(machine.price)})`);
+  const dropBtn = h('button', { class: 'btn btn-drop btn-lg', onClick: dropByButton }, '▼ 내리기');
 
-  function insertCoin() {
+  function dropByButton() {
+    if (game.claw.drop()) eventBus.emit('game:drop', { machineId, source: 'button' });
+  }
+
+  /** @param {'button' | 'keyboard' | 'motion'} source 코인을 넣은 방식 (분석 이벤트 #104) */
+  function insertCoin(source) {
     if (game.claw.isPlaying) return;
     const result = gameApi.spendGold(machine.price);
     if (!result.ok) {
@@ -51,7 +63,7 @@ export function GameScreen(ctx, { machineId }) {
       eventBus.emit('ui:open-modal', { name: 'charge' });
       return;
     }
-    game.claw.startRound();
+    if (game.claw.startRound()) eventBus.emit('game:coin', { machineId, source });
   }
 
   function render(state = game.claw.state) {
@@ -99,9 +111,14 @@ export function GameScreen(ctx, { machineId }) {
     eventBus.on('claw:state', mine(({ state }) => render(state))),
     eventBus.on('claw:grab', mine(({ success, dollId }) => dollId && toast(success ? '잡았다!' : '앗, 놓쳤다...', { type: success ? 'good' : 'warn' }))),
     eventBus.on('claw:slip', mine(() => toast('으악, 떨어졌다!', { type: 'warn' }))),
+    eventBus.on('pity:changed', mine(renderPity)),
+    // 더블 보너스 (#93): 한 판에 두 개 이상 얻으면 크게 알려 준다
+    eventBus.on('bonus:multi', mine(({ count, bonus, ok }) =>
+      toast(ok ? `🎉 ${comboLabel(count)} 보너스 🪙 +${formatGold(bonus)}` : `🎉 ${comboLabel(count)} (보너스 저장 실패)`, { type: ok ? 'bonus' : 'warn', duration: 2600 }),
+    )),
     eventBus.on('doll:won', mine(({ dollId }) => queueMicrotask(() => showPrize(dollId)))),
     eventBus.on('collection:error', onSaveFailed),
-    eventBus.on('input:coin', insertCoin),
+    eventBus.on('input:coin', ({ source = 'keyboard' } = {}) => insertCoin(source)),
     // 모션 안내는 카메라가 켜져 있을 때만 (모바일에서 안내가 여러 줄로 꺾이지 않게 줄도 나눴다)
     eventBus.on('motion:started', () => (motionHint.hidden = false)),
     eventBus.on('motion:stopped', () => (motionHint.hidden = true)),
@@ -125,6 +142,7 @@ export function GameScreen(ctx, { machineId }) {
       'div',
       { class: 'game-panel' },
       timerText,
+      pityBadge,
       statusText,
       h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
       motionHint,

@@ -52,6 +52,15 @@ export class SlamDetector {
     return (t - this.#firedAt) * 1000 < pulseMs;
   }
 
+  /**
+   * 다시 인식할 수 있을 때까지 남은 비율 1 ~ 0 (#84 게이지). 방금 인식했으면 1, 쿨다운이 끝났으면 0.
+   * @param t 시각(초)
+   */
+  cooldown(t) {
+    const since = (t - this.#firedAt) * 1000;
+    return since >= this.options.cooldownMs ? 0 : Math.min(1, 1 - since / this.options.cooldownMs);
+  }
+
   #detect(y, t, minDrop, minSpeed) {
     for (const s of this.#samples) {
       const drop = y - s.y;
