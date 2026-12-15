@@ -2,6 +2,7 @@ import { wallet } from '../logic/wallet.js';
 import { attendance } from '../logic/attendance.js';
 import { nightShift } from '../logic/nightShift.js';
 import { collection } from '../logic/collection.js';
+import { pity } from '../logic/pity.js';
 
 /**
  * 게임 로직 연동 어댑터.
@@ -14,6 +15,7 @@ import { collection } from '../logic/collection.js';
  *   gold:changed        { gold }        골드가 바뀔 때 (#11)
  *   collection:changed  { collection }  도감이 바뀔 때
  *   collection:error    { dollId, reason }  획득한 인형 저장 실패 (저장 공간 부족 등)
+ *   pity:changed        { machineId, failures, bonus }  기계별 연속 실패·집게 힘 보정이 바뀔 때 (#87)
  */
 export const gameApi = {
   // ---------- 골드 / 충전 (#11) ----------
@@ -61,6 +63,11 @@ export const gameApi = {
 
   /** @returns {{ owned, total, rate }} machineId 생략 시 전체 */
   getCollectionStats: (machineId) => collection.getStats(machineId),
+
+  // ---------- 천장 (#87) ----------
+
+  /** @returns {{ machineId, failures: number, bonus: number }} bonus > 0이면 집게 힘이 올라간 상태 */
+  getPity: (machineId) => pity.get(machineId),
 };
 
 // 'doll:won' → 도감 저장은 src/logic/collection.js에서 구독한다.
