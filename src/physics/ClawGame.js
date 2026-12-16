@@ -142,7 +142,11 @@ export class ClawGame {
   #onClawEvent(event, payload) {
     if (event === 'claw:state') this.rounds.onState(payload.state);
     const round = this.rounds.current;
-    if (event === 'claw:round-end') this.rounds.onRoundEnd();
+    if (event === 'claw:round-end') {
+      this.rounds.onRoundEnd();
+      // 한 판 동안 집게에 밀려 끼어 있던 채 잠든 인형도 다시 자리 잡게 깨운다 (#146)
+      for (const doll of this.dolls) doll.body.wakeUp();
+    }
     this.#emit(event, { ...payload, round });
   }
 

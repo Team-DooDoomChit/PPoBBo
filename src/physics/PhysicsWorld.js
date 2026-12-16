@@ -30,6 +30,7 @@ export class PhysicsWorld {
     this.materials = {
       doll: new CANNON.Material('doll'),
       static: new CANNON.Material('static'),
+      glass: new CANNON.Material('glass'),
     };
     this.world.addContactMaterial(
       new CANNON.ContactMaterial(this.materials.doll, this.materials.doll, { friction: 0.6, restitution: 0.05 }),
@@ -37,12 +38,16 @@ export class PhysicsWorld {
     this.world.addContactMaterial(
       new CANNON.ContactMaterial(this.materials.doll, this.materials.static, { friction: 0.45, restitution: 0.1 }),
     );
+    // 유리벽·천장은 미끄럽다: 인형이 벽에 기대 끼어 버티지 않고 미끄러져 내려온다 (#146)
+    this.world.addContactMaterial(
+      new CANNON.ContactMaterial(this.materials.doll, this.materials.glass, { friction: 0.05, restitution: 0.1 }),
+    );
   }
 
-  addStaticBox(halfExtents, position, group = GROUP.STATIC) {
+  addStaticBox(halfExtents, position, group = GROUP.STATIC, material = this.materials.static) {
     const body = new CANNON.Body({
       type: CANNON.Body.STATIC,
-      material: this.materials.static,
+      material,
       shape: new CANNON.Box(new CANNON.Vec3(...halfExtents)),
       position: new CANNON.Vec3(...position),
       collisionFilterGroup: group,
