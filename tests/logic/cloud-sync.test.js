@@ -6,6 +6,7 @@ import { useStorageBackend, scoped, getScope, STORAGE_VERSION } from '../../src/
 import { setClock } from '../../src/logic/clock.js';
 import { wallet, INITIAL_GOLD } from '../../src/logic/wallet.js';
 import { collection } from '../../src/logic/collection.js';
+import { settings } from '../../src/logic/settings.js';
 import { createCloudSync, mergeCollection, mergeKey, normalizeDoc } from '../../src/logic/cloudSync.js';
 
 /** Firestore 대신 쓰는 가짜 백엔드. online=false면 모든 요청이 실패한다. */
@@ -329,4 +330,21 @@ test('로그아웃 뒤 늦게 도착한 클라우드 응답은 무시한다', as
 
   assert.equal(getScope(), null);
   assert.equal(wallet.getGold(), INITIAL_GOLD);
+});
+
+// ---------- 기기 설정 (#95) ----------
+
+test('기기 설정은 로그인·로그아웃해도 그대로이고 클라우드에 올리지 않는다', async () => {
+  settings.reload();
+  settings.update({ bgmVolume: 10, controlHand: 'left' });
+  await sync.start('alice');
+  assert.equal(getScope(), 'u:alice');
+  assert.equal(settings.get().bgmVolume, 10);
+  settings.update({ sfxVolume: 20 });
+  await sync.flush();
+  assert.equal(remote.docs.get('alice')?.data.settings, undefined);
+  await sync.stop();
+  settings.reload();
+  assert.equal(settings.get().sfxVolume, 20);
+  assert.equal(settings.get().controlHand, 'left');
 });

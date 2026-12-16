@@ -11,6 +11,7 @@
  * - 게스트: 'ppobbo:<key>' (예전과 같은 키라 기존 기록이 그대로 이어진다)
  * - 로그인: 'ppobbo:u:<uid>:<key>' — 로그인하면 이 영역으로 바꿔 쓰고, 로그아웃하면 지운다.
  * - 게임 로직(wallet 등)은 영역을 몰라도 된다. load/save는 항상 지금 영역을 쓴다.
+ * - 기기 설정(DEVICE_KEYS)은 영역과 상관없이 게스트 키에 둔다. 로그인해도 음량·조작 손이 그대로다.
  */
 const PREFIX = 'ppobbo:';
 export const STORAGE_VERSION = 1;
@@ -50,6 +51,10 @@ let persistent = Boolean(detected);
 let scope = null;
 
 const prefixOf = (s) => (s ? `${PREFIX}${s}:` : PREFIX);
+
+/** 계정이 아니라 이 기기에 딸린 키: 로그인·로그아웃해도 바뀌지 않고, 클라우드에 올리지 않는다 */
+export const DEVICE_KEYS = Object.freeze(['settings']);
+const scopeOf = (key) => (DEVICE_KEYS.includes(key) ? null : scope);
 
 /**
  * 새로고침해도 기록이 남는 저장소를 쓰는지 (#135).
@@ -110,17 +115,18 @@ export const scoped = {
 
 /** 저장된 값이 없거나, 깨졌거나, 버전이 다르면 fallback 반환 */
 export function load(key, fallback) {
-  const data = readFrom(scope, key);
+  const data = readFrom(scopeOf(key), key);
   return data === undefined ? structuredClone(fallback) : data;
 }
 
 const saveListeners = new Set();
 
 export function save(key, data) {
-  if (!writeTo(scope, key, data)) return false;
+  const s = scopeOf(key);
+  if (!writeTo(s, key, data)) return false;
   for (const listener of [...saveListeners]) {
     try {
-      listener(key, scope);
+      listener(key, s);
     } catch (err) {
       console.warn('[storage] onSave 처리 실패', err);
     }
@@ -129,7 +135,7 @@ export function save(key, data) {
 }
 
 export function remove(key) {
-  removeFrom(scope, key);
+  removeFrom(scopeOf(key), key);
 }
 
 /**
@@ -173,7 +179,7 @@ export function notifyChanged(keys) {
  */
 export function onExternalChange(key, callback) {
   const handler = (e) => {
-    if (e.key === null || e.key === prefixOf(scope) + key) callback();
+    if (e.key === null || e.key === prefixOf(scopeOf(key)) + key) callback();
   };
   const entry = { key, callback };
   changeListeners.add(entry);
