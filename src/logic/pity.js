@@ -91,6 +91,7 @@ export const pity = {
 };
 
 // 'ready' = CLAW_STATE.READY (물리 모듈을 불러오지 않으려고 값을 그대로 쓴다)
-eventBus.on('claw:state', ({ machineId, state }) => state === 'ready' && pity.roundStarted(machineId));
+// 연습 판(#85)은 세지 않는다 (ClawGame이 연습 판의 claw:round-end·doll:won은 내지 않는다)
+eventBus.on('claw:state', ({ machineId, state, practice }) => state === 'ready' && !practice && pity.roundStarted(machineId));
 eventBus.on('doll:won', ({ machineId }) => machineId && pity.won(machineId));
 eventBus.on('claw:round-end', ({ machineId }) => pity.roundEnded(machineId));

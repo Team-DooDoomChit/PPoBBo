@@ -35,12 +35,14 @@ export function setupAnalytics({ track }) {
   const offs = [
     // 판 시작 + 코인 투입 방식 (button / keyboard / motion)
     eventBus.on('game:coin', ({ machineId, source }) => send('round_start', { machine: machineId, coin: source })),
-    eventBus.on('claw:state', ({ machineId, state, round }) => state === 'ready' && playing.set(machineId, { round, won: 0 })),
+    // 연습 판(#85, practice: true)은 보내지 않는다
+    eventBus.on('claw:state', ({ machineId, state, round, practice }) => state === 'ready' && !practice && playing.set(machineId, { round, won: 0 })),
     // 집게 내리기 입력 방식 (button / keyboard / motion). 시간이 다 돼 저절로 내려가는 경우는 오지 않는다
     eventBus.on('game:drop', ({ machineId, source }) => send('drop', { machine: machineId, source })),
     // 집기 결과: target = '기계:등급' (아래에 인형이 없었으면 등급 'none'),
     // result = 'hit|miss:p연속실패수' (그때의 천장 단계, #87)
-    eventBus.on('claw:grab', ({ machineId, success, dollId }) =>
+    eventBus.on('claw:grab', ({ machineId, success, dollId, practice }) =>
+      !practice &&
       send('grab', { target: `${machineId}:${rarityOf(dollId)}`, result: `${success ? 'hit' : 'miss'}:p${pityOf(machineId)}` }),
     ),
     // 등급은 인형 ID로 알 수 있어 보내지 않는다

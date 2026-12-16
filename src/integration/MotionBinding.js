@@ -78,7 +78,8 @@ export function setupMotionBinding({ sceneManager, arcade, router, getActiveGame
     } else if (screen === 'game') {
       // 입력 방식(next.source: motion / keyboard)은 분석 이벤트(#104)에 쓴다
       const game = getActiveGame();
-      if (rising('isFist') && game?.claw.drop()) eventBus.emit('game:drop', { machineId: game.machineId, source: next.source });
+      // 연습 모드(#85)의 내리기는 분석 이벤트로 보내지 않는다
+      if (rising('isFist') && game?.claw.drop() && !game.practice) eventBus.emit('game:drop', { machineId: game.machineId, source: next.source });
       if (rising('isOk')) eventBus.emit('input:coin', { source: next.source });
     }
   });
