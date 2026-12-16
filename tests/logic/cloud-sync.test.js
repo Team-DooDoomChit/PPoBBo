@@ -84,7 +84,7 @@ afterEach(() => sync.dispose());
 
 // ---------- 합치기 규칙 ----------
 
-test('도감 합치기: 양쪽 인형을 모두 남기고 개수는 큰 쪽, 첫 획득은 이른 쪽', () => {
+test('도감 합치기: 양쪽 인형을 모두 남기고 개수는 마지막으로 얻은 쪽, 첫 획득은 이른 쪽', () => {
   const a = { cat: { count: 2, obtainedAt: 100, lastObtainedAt: 300 }, dog: { count: 1, obtainedAt: 50 } };
   const b = { cat: { count: 1, obtainedAt: 80, lastObtainedAt: 200 }, fox: { count: 3, obtainedAt: 10, lastObtainedAt: 20 } };
   assert.deepEqual(mergeCollection(a, b), {
@@ -335,6 +335,35 @@ test('로그아웃 뒤 늦게 도착한 클라우드 응답은 무시한다', as
 });
 
 // ---------- main에서 생긴 기록 (#87 천장, #91 조각, #95 설정) ----------
+
+test('도감 합치기: 얻은 시각이 같으면 preferB 쪽 개수 (한쪽만 분해한 경우)', () => {
+  const kept = { cat: { count: 3, obtainedAt: 10, lastObtainedAt: 50 } };
+  const dismantled = { cat: { count: 1, obtainedAt: 10, lastObtainedAt: 50 } };
+  assert.equal(mergeCollection(kept, dismantled, true).cat.count, 1);
+  assert.equal(mergeCollection(kept, dismantled, false).cat.count, 3);
+  assert.equal(mergeKey('collection', { value: kept, at: 100 }, { value: dismantled, at: 200 }).value.cat.count, 1);
+  assert.equal(mergeKey('collection', { value: dismantled, at: 200 }, { value: kept, at: 100 }).value.cat.count, 1);
+});
+
+test('다른 기기에서 분해한 인형은 되살아나지 않는다 (조각이 두 번 생기지 않음)', async () => {
+  await sync.start('alice');
+  t = 2_000;
+  collection.addDoll('hamster-hula');
+  collection.addDoll('hamster-hula');
+  collection.addDoll('hamster-hula');
+  await sync.flush();
+  const entry = collection.getCollection()['hamster-hula'];
+
+  remote.otherDevice('alice', {
+    collection: { value: { 'hamster-hula': { ...entry, count: 1 } }, at: 3_000 },
+    shards: { value: 20, at: 3_000 },
+  });
+
+  assert.equal(collection.getCollection()['hamster-hula'].count, 1);
+  assert.equal(shards.getShards(), 20);
+  await sync.flush();
+  assert.equal(remote.docs.get('alice').data.collection['hamster-hula'].count, 1);
+});
 
 test('천장·조각도 클라우드에 올린다', async () => {
   await sync.start('alice');

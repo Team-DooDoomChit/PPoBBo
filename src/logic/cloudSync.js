@@ -32,10 +32,16 @@ const userScope = (uid) => `u:${uid}`;
 const isEntry = (e) => e && Number.isSafeInteger(e.count) && e.count > 0 && Number.isFinite(e.obtainedAt);
 const isMap = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
-/** 도감 합치기: 양쪽 인형을 모두 남기고, 개수는 큰 쪽, 첫 획득은 이른 쪽, 마지막 획득은 늦은 쪽 */
-export function mergeCollection(a, b) {
+/**
+ * 도감 합치기: 양쪽 인형을 모두 남기고, 첫 획득은 이른 쪽, 마지막 획득은 늦은 쪽.
+ * 개수는 마지막으로 얻은 쪽을 따른다. 얻은 시각이 같으면(같은 기록에서 한쪽만 분해한 경우, #91)
+ * preferB가 true일 때 b, 아니면 a를 따른다. 큰 쪽을 고르면 다른 기기에서 분해한 인형이 되살아나
+ * 조각만 늘어난다.
+ */
+export function mergeCollection(a, b, preferB = false) {
   const out = isMap(a) ? { ...a } : {};
   if (!isMap(b)) return out;
+  const lastOf = (e) => e.lastObtainedAt ?? e.obtainedAt;
   for (const [id, e] of Object.entries(b)) {
     const p = out[id];
     if (!isEntry(e)) continue;
@@ -43,10 +49,11 @@ export function mergeCollection(a, b) {
       out[id] = e;
       continue;
     }
+    const takeB = lastOf(e) > lastOf(p) || (lastOf(e) === lastOf(p) && preferB);
     out[id] = {
-      count: Math.max(p.count, e.count),
+      count: takeB ? e.count : p.count,
       obtainedAt: Math.min(p.obtainedAt, e.obtainedAt),
-      lastObtainedAt: Math.max(p.lastObtainedAt ?? p.obtainedAt, e.lastObtainedAt ?? e.obtainedAt),
+      lastObtainedAt: Math.max(lastOf(p), lastOf(e)),
     };
   }
   return out;
@@ -54,13 +61,13 @@ export function mergeCollection(a, b) {
 
 /**
  * 키 하나 합치기. 각 값은 { value, at } 또는 undefined(기록 없음).
- * 도감은 합치고, 나머지는 at이 큰 쪽(같으면 local).
+ * 도감은 합치고(개수는 mergeCollection 규칙), 나머지는 at이 큰 쪽(같으면 local).
  */
 export function mergeKey(key, local, remote) {
   if (!remote) return local;
   if (!local) return remote;
   if (key === 'collection') {
-    return { value: mergeCollection(local.value, remote.value), at: Math.max(local.at, remote.at) };
+    return { value: mergeCollection(local.value, remote.value, remote.at > local.at), at: Math.max(local.at, remote.at) };
   }
   return remote.at > local.at ? remote : local;
 }
