@@ -6,6 +6,8 @@ import { useStorageBackend, scoped, getScope, STORAGE_VERSION } from '../../src/
 import { setClock } from '../../src/logic/clock.js';
 import { wallet, INITIAL_GOLD } from '../../src/logic/wallet.js';
 import { collection } from '../../src/logic/collection.js';
+import { pity } from '../../src/logic/pity.js';
+import { shards } from '../../src/logic/shards.js';
 import { settings } from '../../src/logic/settings.js';
 import { createCloudSync, mergeCollection, mergeKey, normalizeDoc } from '../../src/logic/cloudSync.js';
 
@@ -332,7 +334,22 @@ test('로그아웃 뒤 늦게 도착한 클라우드 응답은 무시한다', as
   assert.equal(wallet.getGold(), INITIAL_GOLD);
 });
 
-// ---------- 기기 설정 (#95) ----------
+// ---------- main에서 생긴 기록 (#87 천장, #91 조각, #95 설정) ----------
+
+test('천장·조각도 클라우드에 올린다', async () => {
+  await sync.start('alice');
+  t = 2_000;
+  pity.roundStarted('bear');
+  pity.roundEnded('bear');
+  collection.addDoll('hamster-hula');
+  collection.addDoll('hamster-hula');
+  assert.equal(shards.dismantle('hamster-hula').ok, true);
+  await sync.flush();
+  const { data } = remote.docs.get('alice');
+  assert.ok(data.pity, '천장 기록이 올라가야 함');
+  assert.ok(data.shards, '조각 기록이 올라가야 함');
+  assert.equal(pity.get('bear').failures, 1);
+});
 
 test('기기 설정은 로그인·로그아웃해도 그대로이고 클라우드에 올리지 않는다', async () => {
   settings.reload();

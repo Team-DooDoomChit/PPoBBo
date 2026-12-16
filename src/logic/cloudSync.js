@@ -10,7 +10,7 @@ import { INITIAL_GOLD } from './wallet.js';
  *   remote.update(uid, fn)     → Promise<doc>   fn(현재 doc | null) → 새 doc (트랜잭션, 여러 번 불릴 수 있음)
  *   remote.subscribe?(uid, cb) → 해제 함수       다른 기기가 저장하면 cb(doc)
  *
- * 클라우드 문서 users/{uid}: { v, data: { wallet, attendance, nightShift, collection }, updatedAt: { [key]: ms } }
+ * 클라우드 문서 users/{uid}: { v, data: { wallet, attendance, nightShift, collection, pity, shards }, updatedAt: { [key]: ms } }
  *
  * 동작
  * - 게임 로직은 지금처럼 로컬(storage.js)에 동기로 저장한다. 로그인 중이면 저장된 키를 모아 짧게 기다렸다가 올린다.
@@ -22,7 +22,8 @@ import { INITIAL_GOLD } from './wallet.js';
  *
  * 상태(onStatus): 'off'(게스트) | 'syncing' | 'saved' | 'offline' | 'error' | 'needs-merge'
  */
-export const SYNC_KEYS = Object.freeze(['wallet', 'attendance', 'nightShift', 'collection']);
+// settings는 기기 설정이라 올리지 않는다 (storage.js DEVICE_KEYS)
+export const SYNC_KEYS = Object.freeze(['wallet', 'attendance', 'nightShift', 'collection', 'pity', 'shards']);
 const META_KEY = 'sync'; // 계정 영역에 { updatedAt: { [key]: ms }, dirty: [key] }
 const userScope = (uid) => `u:${uid}`;
 
