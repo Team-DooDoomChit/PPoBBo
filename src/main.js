@@ -85,6 +85,7 @@ if (!gameApi.isStoragePersistent()) {
 const sound = setupSound({ hud, sceneManager, getActiveGame: () => activeGame });
 // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
 const motion = setupMotion();
+router.ctx.motion = motion; // 모션 연습(#85)에서 인식 상태(getMeter)를 읽는다
 
 if (import.meta.env.DEV) window.__ppobbo = { sceneManager, arcade, games, router, eventBus, inputState, motion, sound };
 sceneManager.start();

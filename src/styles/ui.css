@@ -807,3 +807,150 @@
 .prize-warn {
   color: #e0805f;
 }
+
+/* ---------- 모션 연습 (#85) ---------- */
+.practice-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  background: var(--dots), var(--panel);
+  border: 3px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: 0 6px 0 #f3d3df, var(--soft-shadow);
+  text-align: left;
+}
+
+.practice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent-deep);
+  font-size: 17px;
+}
+
+.practice-progress {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.practice-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-step {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: #fff;
+  border: 2px solid #f7e3ea;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.practice-step.is-current {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.practice-step.is-done {
+  color: var(--mint-deep);
+  border-color: var(--mint);
+}
+
+.practice-mark {
+  font-weight: bold;
+}
+
+.practice-current,
+.practice-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.practice-current[hidden],
+.practice-done[hidden],
+.practice-tilts[hidden] {
+  display: none;
+}
+
+.practice-icon {
+  font-size: 40px;
+  line-height: 1.1;
+  animation: pop-in 0.3s ease;
+}
+
+.practice-title {
+  font-size: 20px;
+  color: var(--text);
+}
+
+.practice-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.practice-tilts {
+  display: flex;
+  gap: 6px;
+}
+
+.practice-tilt {
+  font-size: 13px;
+  color: var(--text-dim);
+  background: #fff;
+  border: 2px dashed #f0d2dc;
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.practice-tilt.is-done {
+  color: #fff;
+  background: var(--mint-deep);
+  border: 2px solid var(--mint-deep);
+}
+
+.practice-camera {
+  margin: 0;
+  text-align: center;
+  color: #c98a1a;
+}
+
+.practice-panel .game-buttons {
+  justify-content: center;
+}
+
+.practice-panel > .hint {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.practice-offer .modal-body p {
+  margin: 0;
+  text-align: center;
+}
+
+.practice-offer .modal-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-icon { animation: none; }
+}
