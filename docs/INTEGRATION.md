@@ -190,8 +190,10 @@ auth.getSyncStatus();           // 아래 sync:status 값
 | 게스트·클라우드 기록 둘 다 있음 | `auth:needs-merge`로 멈추고 게스트로 계속 플레이. `upload`: 게스트 기록으로 덮되 도감은 합침 (게스트 쪽은 비움) / `use-cloud`: 클라우드 기록 사용 (게스트 기록은 남아서 로그아웃하면 돌아옴) |
 | 로그인 중 저장 | 로컬에 바로 저장, 바뀐 키를 1.5초 모아서 올림 |
 | 오프라인 | 로컬에만 저장(`offline`), 다시 연결되면 올림. 로그인 직후 기록을 못 받았으면 받을 때까지 게스트로 플레이 |
-| 두 기기에서 동시에 | 키마다 나중에 저장한 쪽 우선 (기기 시계 기준), 도감은 합치기 (개수는 큰 쪽). 다른 기기의 저장은 실시간으로 반영 |
+| 두 기기에서 동시에 | 키마다 나중에 저장한 쪽 우선 (기기 시계 기준), 도감은 합치기 (개수는 그 인형을 마지막으로 얻은 쪽, 같으면 나중에 저장한 쪽 → 다른 기기에서 분해한 인형이 되살아나지 않음). 다른 기기의 저장은 실시간으로 반영 |
 | 로그아웃 | 남은 변경을 올려 보고, 계정 기록을 이 기기에서 지운 뒤 게스트 기록으로 |
+| 올리는 기록 | 골드(`wallet`)·출석(`attendance`)·야간 근무(`nightShift`)·도감(`collection`)·천장(`pity`)·조각(`shards`) |
+| 기기 설정 (`settings`) | 계정이 아니라 기기에 저장 (로그인·로그아웃해도 음량·조작 손 등이 그대로, 클라우드에 올리지 않음) |
 
 ### 설정 (Firebase)
 
@@ -209,7 +211,7 @@ auth.getSyncStatus();           // 아래 sync:status 값
 개발 서버(`npm run dev`)에서는 브라우저 콘솔에서 `window.__ppobbo`로 접근할 수 있습니다.
 
 ```js
-const { inputState, router, games, motion, auth } = window.__ppobbo;
+const { inputState, router, games, motion, sound, auth } = window.__ppobbo;
 router.go('game', { machineId: 'bear' });
 inputState.update({ isOk: true }); inputState.update({ isOk: false }); // 코인 투입 확인
 router.go('game', { machineId: 'bear' });                              // 카메라 켜짐 (motion.hand.left / motion.hand.right 로 손별 상태 확인)
