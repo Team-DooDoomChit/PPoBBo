@@ -22,6 +22,12 @@ const REFILL_DROP = 0.45;
  *   claw:release { dollId } / claw:round-end / doll:won { dollId }
  * claw:* 에는 진행 중인 판 번호 round, doll:won에는 그 인형이 나온 판 번호 round가 붙는다
  * (어느 판의 결과도 아니면 null, roundTracker.js 참고).
+ *
+ * 연습 모드 (#85): practice = true인 동안 시작한 판은 연습 판이다.
+ *   - claw:* 에 practice: true가 붙는다 (분석 이벤트 등에서 거른다)
+ *   - 인형이 배출구에 들어가도 doll:won 대신 practice:won { dollId, round } (도감·골드·천장에 반영하지 않음)
+ *   - 판이 끝나도 claw:round-end를 내지 않는다 (천장 실패로 세지 않음, 실패 효과음 없음)
+ *   연습을 마치고 practice = false로 돌아간 뒤 늦게 떨어진 인형도 연습 판의 것이면 연습으로 센다.
  */
 export class ClawGame {
   constructor(machine) {
@@ -30,6 +36,9 @@ export class ClawGame {
     this.physics = new PhysicsWorld();
     this.dolls = [];
     this.rounds = new RoundTracker();
+    /** 연습 모드 (#85). true인 동안 시작한 판은 연습 판 */
+    this.practice = false;
+    this.practiceRounds = new Set();
 
     buildMachineColliders(this.physics);
     this.claw = new ClawController({
@@ -113,7 +122,9 @@ export class ClawGame {
       const p = doll.body.position;
       if (isInChute(p)) {
         this.#removeDoll(doll);
-        this.#emit('doll:won', { dollId: doll.data.id, round: this.rounds.attribute() });
+        const round = this.rounds.attribute();
+        const practice = round == null ? this.practice : this.practiceRounds.has(round);
+        this.#emit(practice ? 'practice:won' : 'doll:won', { dollId: doll.data.id, round });
       } else if (p.y < 0) {
         // 혹시 기계 밖으로 빠진 경우
         this.#removeDoll(doll);
@@ -122,12 +133,26 @@ export class ClawGame {
     if (this.claw.state === CLAW_STATE.IDLE && this.dolls.length < MIN_DOLLS) this.#refill();
   }
 
+  /** 집게를 내리기 전이면 판을 그만둔다 (연습 모드를 나갈 때) */
+  cancelRound() {
+    if (!this.claw.cancelRound()) return false;
+    this.rounds.onRoundEnd();
+    return true;
+  }
+
   /** 집게 이벤트에 판 번호를 붙인다. round-end는 끝나는 판의 번호를 붙이고 나서 판을 닫는다 */
   #onClawEvent(event, payload) {
-    if (event === 'claw:state') this.rounds.onState(payload.state);
+    if (event === 'claw:state') {
+      this.rounds.onState(payload.state);
+      if (payload.state === CLAW_STATE.READY && this.practice) this.practiceRounds.add(this.rounds.current);
+    }
     const round = this.rounds.current;
-    if (event === 'claw:round-end') this.rounds.onRoundEnd();
-    this.#emit(event, { ...payload, round });
+    const practice = round != null && this.practiceRounds.has(round);
+    if (event === 'claw:round-end') {
+      this.rounds.onRoundEnd();
+      if (practice) return;
+    }
+    this.#emit(event, practice ? { ...payload, round, practice: true } : { ...payload, round });
   }
 
   #emit(event, payload = {}) {
