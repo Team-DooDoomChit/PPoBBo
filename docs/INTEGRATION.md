@@ -102,8 +102,11 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 | `claw:grab` | `{ machineId, success, dollId, chance, round }` | 집기 시도 결과 |
 | `claw:slip` | `{ machineId, dollId, round }` | 운반 중 인형이 미끄러짐 |
 | `claw:round-end` | `{ machineId, round }` | 한 판 종료. `claw:*`의 `round` = 진행 중인 판 번호 (모든 기계에서 겹치지 않음, 판이 없으면 `null`) |
-| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`). 배경음도 이걸로 바뀜 (#83) |
+| `practice:won` | `{ machineId, dollId, round }` | 연습 판(#85)에서 인형이 배출구로 떨어짐. `doll:won` 대신 나오며 도감·골드·천장에 반영하지 않음 |
+| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`). 배경음도 이걸로 바뀜 (#83). 모션 연습(#85)은 `game` 화면에 `params.practice === true` |
 | `ui:modal-opened` | `{ title }` | 모달이 열림 (효과음 #83) |
+
+**연습 판 (#85)**: `ClawGame.practice = true`인 동안 시작한 판은 연습 판입니다. `claw:*` payload에 `practice: true`가 붙고, `claw:round-end`·`doll:won`은 나오지 않습니다(대신 `practice:won`). 천장·분석 이벤트는 연습 판을 세지 않습니다. 연습 판은 `claw.startRound({ time: Infinity })`로 시간 제한 없이 열고, 나갈 때 `game.cancelRound()`(내리기 전에만)로 닫습니다.
 
 ### 입력·게임 로직이 발행 → 3D·UI가 처리하는 이벤트
 
