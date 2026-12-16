@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // 좌우로 돌릴 수 있는 범위: 정면 기준 ±90° (모두 180°). 뒤쪽(입구 쪽)은 보이지 않는다
 export const VIEW_HALF_ANGLE = Math.PI / 2;
+const MAX_PIXEL_RATIO = 1.5;
 
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -20,7 +21,8 @@ export class SceneManager {
     this.canvas = canvas;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 고해상도 화면에서도 1.5배까지만 그린다 (2배와 화질 차이는 거의 없고 GPU 부하는 크게 준다, #145)
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
