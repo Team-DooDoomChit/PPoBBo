@@ -2,6 +2,7 @@ import * as CANNON from 'cannon-es';
 import * as THREE from 'three';
 import { MACHINE_SPEC } from '../three/machineSpec.js';
 import { RARITY } from '../data/dolls.js';
+import { applyGripBonus } from '../logic/pity.js';
 import { GROUP } from './PhysicsWorld.js';
 import { DOLL_MASK, HELD_DOLL_MASK, dollProfile } from './DollBody.js';
 
@@ -38,6 +39,7 @@ export const PLAY_TIME = 20;
  * - 집게 머리는 키네마틱 바디라 하강할 때 인형을 밀어낸다.
  * - 집은 인형은 PointToPointConstraint로 매달려 흔들린다 (무게감).
  * - 등급(grip)과 중심에서 벗어난 정도에 따라 집기 실패 / 운반 중 미끄러짐이 발생한다.
+ * - getGripBonus(): 천장(실패 보정, #87)으로 더하는 grip. 집을 때 읽어 그 판 동안 쓴다.
  */
 export class ClawController {
   #ray = new CANNON.RaycastResult();
@@ -47,11 +49,12 @@ export class ClawController {
   #prongOpen = 0;
   #grabTried = false;
 
-  constructor({ machine, physics, getDolls, onEvent }) {
+  constructor({ machine, physics, getDolls, onEvent, getGripBonus = () => 0 }) {
     this.machine = machine;
     this.physics = physics;
     this.getDolls = getDolls;
     this.onEvent = onEvent;
+    this.getGripBonus = getGripBonus;
 
     this.x = CLAW.home.x;
     this.z = CLAW.home.z;
@@ -216,7 +219,7 @@ export class ClawController {
       return;
     }
 
-    const grip = RARITY[best.doll.data.rarity].grip;
+    const grip = applyGripBonus(RARITY[best.doll.data.rarity].grip, this.getGripBonus());
     const centered = 1 - best.offset / radius;
     const chance = grip * Math.pow(centered, 0.6);
     const success = Math.random() < chance;

@@ -32,7 +32,7 @@ inputState.reset('motion'); // 손을 놓쳤을 때: 모션 입력값만 초기�
 | `pointer` | `{ x, y }` 0~1 또는 `null` | 손 위치 (화면 정규화, **좌우 반전 처리된 값**, 좌상단 원점) | 현재 쓰는 곳 없음 (#34에서 손 커서 제거) |
 | `headYaw` | 라디안 | 오른쪽으로 돌리면 + | 게임: 약 0.25rad를 넘는 순간 그 방향으로 시점 45° 넘기기. 계속 돌려도 더 돌지 않고, 0.1rad 안으로 돌아와야 다음 넘기기 (#34) |
 | `headPitch` | 라디안 | 위를 보면 + | 현재 쓰는 곳 없음 (#34) |
-| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`/`'chick'`) | 선택: 값이 바뀌면 해당 기계 선택 |
+| `gazeTarget` | 기계 id 또는 `null` | 바라보는 기계 (`'bear'`/`'bunny'`/`'armor'`/`'mermaid'`) | 선택: 값이 바뀌면 해당 기계 선택 |
 
 - `update(partial, source)`의 `source` 기본값은 `'motion'`입니다. **입력원마다 값을 따로 저장하고 합쳐서** 읽기 때문에 키보드와 모션이 서로 덮어쓰지 않습니다.
   - `joystickX/Y`: 입력원 값의 합(-1~1) · `isFist`/`isPointing`/`isPinching`/`isOk`: 하나라도 true면 true · `pointer`/`headYaw`/`headPitch`/`gazeTarget`: 값이 있는 입력원 중 가장 최근 것
@@ -64,7 +64,7 @@ inputState.reset('motion'); // 손을 놓쳤을 때: 모션 입력값만 초기�
 
 | 고개 | 한쪽으로 확실히(약 14° 이상) 돌리기 | 그 방향으로 시점 45° 넘기기. 정면으로 돌아와도 시점은 그대로, 다시 넘기려면 정면을 거쳐 다시 돌리기 (#34) |
 
-- 시점은 기계 주위를 **360°** 돌 수 있습니다(고개 넘기기 또는 마우스 드래그·휠). 카메라가 옆 기계 안으로 들어가면 그 기계는 잠시 숨깁니다.
+- 시점은 기계 정면 기준 좌우 **±90°(모두 180°)** 까지 돌 수 있고 뒤쪽은 볼 수 없습니다(고개 넘기기 또는 마우스 드래그·휠). 오락실 전체 시점도 같습니다. 카메라가 옆 기계 안으로 들어가면 그 기계는 잠시 숨깁니다.
 - 예전처럼 고개 각도를 계속 따라 시점을 돌리면 어지러워서, 고개는 "한 칸 넘기기" 신호로만 씁니다.
 - **한 손으로 조작합니다 (#47).** 한 손만 보이면 그 손, 두 손이 보이면 조작하던 손을 유지하고 처음이면 오른손이 조작 손입니다. 조작 손이 쉬고 있을 때(쥐지도 OK도 아님) 다른 손으로 쥐거나 OK를 하면 그 손으로 넘어갑니다. 그래서 다른 손으로 OK를 해도 넘어간 뒤 코인이 들어갑니다. 남는 손은 쉬거나 마우스로 시점을 돌릴 수 있습니다.
 - 주먹은 이동(조이스틱 잡기)에만 쓰고 집게를 내리지 않습니다.
@@ -99,23 +99,30 @@ const off = eventBus.on('doll:won', ({ machineId, dollId }) => { /* ... */ });
 
 | 이벤트 | payload | 시점 |
 | --- | --- | --- |
-| `doll:won` | `{ machineId, dollId }` | 인형이 배출구로 떨어짐 (도감 저장 #13) |
-| `claw:state` | `{ machineId, state }` | 집게 상태 변경 (`idle`, `ready`, `descending`, `grabbing`, `ascending`, `returning`, `releasing`) |
-| `claw:grab` | `{ machineId, success, dollId, chance }` | 집기 시도 결과 |
-| `claw:slip` | `{ machineId, dollId }` | 운반 중 인형이 미끄러짐 |
-| `claw:round-end` | `{ machineId }` | 한 판 종료 |
-| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`) |
+| `doll:won` | `{ machineId, dollId, round }` | 인형이 배출구로 떨어짐 (도감 저장 #13). `round` = 그 인형이 나온 판 번호, 어느 판의 결과도 아니면 `null` (판이 끝나고 3초 안에 떨어진 인형은 그 판으로 셈, `src/physics/roundTracker.js`) |
+| `claw:state` | `{ machineId, state, round }` | 집게 상태 변경 (`idle`, `ready`, `descending`, `grabbing`, `ascending`, `returning`, `releasing`) |
+| `claw:grab` | `{ machineId, success, dollId, chance, round }` | 집기 시도 결과 |
+| `claw:slip` | `{ machineId, dollId, round }` | 운반 중 인형이 미끄러짐 |
+| `claw:round-end` | `{ machineId, round }` | 한 판 종료. `claw:*`의 `round` = 진행 중인 판 번호 (모든 기계에서 겹치지 않음, 판이 없으면 `null`) |
+| `screen:changed` | `{ name, params }` | 화면 전환 (`main`, `select`, `game`, `collection`). 배경음도 이걸로 바뀜 (#83) |
+| `ui:modal-opened` | `{ title }` | 모달이 열림 (효과음 #83) |
 
 ### 입력·게임 로직이 발행 → 3D·UI가 처리하는 이벤트
 
 | 이벤트 | payload | 처리 |
 | --- | --- | --- |
 | `gold:changed` | `{ gold }` | HUD 골드 표시 갱신 (#11) |
+| `pity:changed` | `{ machineId, failures, bonus }` | 게임 화면 "집게 힘 UP" 표시 (천장 #87) |
+| `shards:changed` | `{ shards }` | 도감 화면 조각 수 갱신 (#91) |
+| `settings:changed` | `{ settings }` | 모션 감도·데드존·기본 손, 카메라 창 보이기·위치, 고개 시점 넘기기, 음소거·음량(#83)을 바로 반영 (#95) |
+| `bonus:multi` | `{ machineId, count, bonus, ok }` | 한 판에 두 개 이상 획득 → "DOUBLE!" 표시 (#93). 업적 등에서 구독 가능 |
 | `input:confirm` | – | 메인: 기계 선택으로 · 선택: 플레이 |
 | `input:select-prev` / `input:select-next` | – | 선택 화면 이전/다음 기계 |
 | `input:select-machine` | `{ machineId }` | 선택 화면에서 해당 기계 선택 |
-| `input:coin` | – | 게임 화면 코인 투입 (골드 차감 후 라운드 시작) |
-| `ui:open-modal` | `{ name: 'attendance' \| 'charge' \| 'nightShift' }` | 모달 열기 |
+| `input:coin` | `{ source: 'keyboard' \| 'motion' }` | 게임 화면 코인 투입 (골드 차감 후 라운드 시작) |
+| `game:coin` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 코인이 들어가 판이 시작됨 (분석 이벤트 #104) |
+| `game:drop` | `{ machineId, source: 'button' \| 'keyboard' \| 'motion' }` | 플레이어가 집게를 내림 (시간 초과로 내려간 경우는 없음, #104) |
+| `ui:open-modal` | `{ name: 'attendance' \| 'charge' \| 'nightShift' \| 'settings' }` | 모달 열기 |
 
 ## 3. 게임 로직: `gameApi` (`src/integration/gameApi.js`)
 
@@ -136,6 +143,13 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 | `cancelNightShift(sessionId)` | – (모달을 중간에 닫으면 호출) | #12 |
 | `getCollection()` | `{ [dollId]: { count, obtainedAt } }` | #13 |
 | `addDoll(dollId)` | – | #13 |
+| `getPity(machineId)` | `{ machineId, failures, bonus }` (연속 실패, grip 보정값) | #87 |
+| `getShards()` | `number` (인형 조각 수) | #91 |
+| `getShardRates()` | `{ dismantle: { [rarity]: n }, exchange: { [rarity]: n } }` | #91 |
+| `dismantleDoll(dollId, amount = 1)` | `{ ok, gained, shards, count }` / `{ ok: false, reason }` (1개는 남김) | #91 |
+| `exchangeDoll(dollId)` | `{ ok, cost, shards, entry }` / `{ ok: false, reason }` (미보유 인형만) | #91 |
+| `getSettings()` | `{ controlHand, joystickAngle, deadzone, headTurn, cameraVisible, cameraPosition, soundMuted, bgmVolume, sfxVolume }` (읽기 전용) | #95, 소리 #83 |
+| `updateSettings(partial)` / `resetSettings()` | `{ ok, settings }` / `{ ok: false, reason: 'save-failed', settings }` | #95 |
 
 - 골드가 바뀌면 반드시 `gold:changed { gold }`를 발행해 주세요.
 - 현재 `doll:won → addDoll` 구독은 `gameApi.js` 하단에 있습니다. #13에서 저장 모듈이 직접 구독하도록 옮기면 이 줄은 삭제합니다.

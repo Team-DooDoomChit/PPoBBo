@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { eventBus } from '../core/EventBus.js';
 
 let current = null;
 
@@ -44,5 +45,6 @@ export function openModal({ title, className = '', onClose }) {
 
   const modal = { el: overlay, body, close };
   current = modal;
+  eventBus.emit('ui:modal-opened', { title });
   return modal;
 }

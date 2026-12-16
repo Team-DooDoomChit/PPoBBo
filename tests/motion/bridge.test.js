@@ -257,3 +257,33 @@ test('전체 흐름: 웹캠 한 손 → 조작 손 → 트래커(기울기·누�
   off();
   assert.deepEqual(changes, ['coin', 'drop']);
 });
+
+test('설정(#95): joystickConfig는 각도(도)·데드존(%)을 라디안·비율로 바꾼다', async () => {
+  const { joystickConfig } = await import('../../src/motion/joystickMapping.js');
+  const c = joystickConfig(30, 25);
+  assert.ok(Math.abs(c.range - Math.PI / 6) < 1e-9);
+  assert.equal(c.deadzone, 0.25);
+});
+
+test('설정(#95): setJoystick으로 감도를 바꾸면 같은 기울기에서 더 많이 움직인다', () => {
+  const b = ready();
+  const tilt = { x: 0.2, y: 0 };
+  const before = b.toInput(right(grip({ tilt }))).joystickX;
+  b.setJoystick({ range: 0.25 });
+  const after = b.toInput(right(grip({ tilt }))).joystickX;
+  assert.ok(after > before, `${before} → ${after}`);
+  b.setJoystick({ deadzone: 0.9 });
+  assert.equal(b.toInput(right(grip({ tilt }))).joystickX, 0);
+});
+
+test('설정(#95): 두 손이 다 보이고 아무 동작도 안 하면 기본 조작 손을 고른다', () => {
+  const both = { left: 0, right: 1 };
+  assert.equal(chooseControlRole(both, null, {}), 'right');
+  assert.equal(chooseControlRole(both, null, {}, 'left'), 'left');
+  // 한쪽만 쥐고 있으면 기본 손보다 그 손이 먼저
+  assert.equal(chooseControlRole(both, null, { right: true }, 'left'), 'right');
+  // 이미 조작 중인 손은 기본 손 설정과 상관없이 유지
+  assert.equal(chooseControlRole(both, 'right', {}, 'left'), 'right');
+  // 한 손만 보이면 그 손
+  assert.equal(chooseControlRole({ left: -1, right: 0 }, null, {}, 'left'), 'right');
+});

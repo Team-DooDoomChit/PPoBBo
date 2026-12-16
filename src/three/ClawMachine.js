@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MACHINE_SPEC, PLAY_FLOOR_Y, GLASS_TOP_Y } from './machineSpec.js';
 import { createTextTexture } from './textures.js';
 import { loadModel } from './ModelLoader.js';
+import { createMachinePoster } from './machinePoster.js';
 
 const { width, depth, innerHalf, chute, claw, panel } = MACHINE_SPEC;
 
@@ -31,8 +32,8 @@ export class ClawMachine {
     this.materials = {
       body: new THREE.MeshStandardMaterial({ color: config.color, roughness: 0.35, metalness: 0.2 }),
       accent: new THREE.MeshStandardMaterial({ color: config.accent, roughness: 0.3, metalness: 0.4 }),
-      dark: new THREE.MeshStandardMaterial({ color: 0x15102a, roughness: 0.8 }),
-      metal: new THREE.MeshStandardMaterial({ color: 0xd8d8e8, roughness: 0.25, metalness: 0.9 }),
+      dark: new THREE.MeshStandardMaterial({ color: 0x5b5068, roughness: 0.8 }), // 짙은 회보라 (밝은 방에서 새까맣게 튀지 않게)
+      metal: new THREE.MeshStandardMaterial({ color: 0xf4f0f8, roughness: 0.35, metalness: 0.25 }), // 밝은 펄 화이트 (환경맵이 없어 금속도가 높으면 까맣게 보인다)
       glass: new THREE.MeshStandardMaterial({
         color: 0xcfefff,
         transparent: true,
@@ -150,6 +151,11 @@ export class ClawMachine {
       this.cabinet.add(pane);
     });
 
+    // 안쪽 뒷면 미니 포스터: 이 기계에서 나오는 인형 사진 (인형·집게에 가리지 않게 위쪽에, 유리 바로 앞)
+    const poster = createMachinePoster(this.config);
+    poster.position.set(0, PLAY_FLOOR_Y + 0.56, -half + 0.006);
+    this.cabinet.add(poster);
+
     // 모서리 기둥
     const postGeo = new THREE.BoxGeometry(0.05, h, 0.05);
     [-1, 1].forEach((sx) =>
@@ -169,7 +175,8 @@ export class ClawMachine {
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(0.9, 0.22),
       new THREE.MeshBasicMaterial({
-        map: createTextTexture(this.config.name, { glow: `#${this.config.accent.toString(16).padStart(6, '0')}` }),
+        // 파스텔 지붕 위에서도 읽히도록 짙은 자두색 글씨에 흰 빛 번짐
+        map: createTextTexture(this.config.name, { color: '#5e4a6b', glow: '#ffffff' }),
         transparent: true,
         toneMapped: false,
       }),

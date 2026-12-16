@@ -6,6 +6,13 @@ import { buildHulaHamster } from './dolls/hulaHamster.js';
 import { buildHulaCat } from './dolls/hulaCat.js';
 import { buildHulaBunny } from './dolls/hulaBunny.js';
 import { buildHulaMomonga } from './dolls/hulaMomonga.js';
+import { buildHulaRakko } from './dolls/hulaRakko.js';
+import { buildHulaShisa } from './dolls/hulaShisa.js';
+import { buildHulaKurimanju } from './dolls/hulaKurimanju.js';
+import { buildKnightCloth, buildKnightPlain, buildKnightPouch } from './dolls/armorDolls.js';
+import { buildKnightShisa } from './dolls/armorShisa.js';
+import { buildBigMermaid, buildSmallMermaid } from './dolls/mermaidDolls.js';
+import { buildLeafOne, buildLeafTwo } from './dolls/leafDolls.js';
 
 /**
  * 인형 3D 모델(절차적) 생성.
@@ -20,7 +27,6 @@ export const DOLL_SHAPE = {
 
 const geo = {
   sphere: new THREE.SphereGeometry(1, 24, 18),
-  cone: new THREE.ConeGeometry(1, 1, 16),
 };
 
 const black = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 });
@@ -79,41 +85,6 @@ const builders = {
     addFace(group, { headY: hy, headR: hr });
     group.add(part(geo.sphere, sub, { pos: [0, hy - 0.008, hr * 0.92], scale: s(0.007) }));
   },
-
-  chick(group, doll, { fur, sub }) {
-    const { bodyRadius: br, headRadius: hr, headOffsetY: hy } = DOLL_SHAPE;
-    group.add(
-      part(geo.sphere, fur, { scale: [br * 1.05, br, br] }),
-      part(geo.sphere, fur, { pos: [0, hy, 0], scale: s(hr) }),
-      part(geo.cone, sub, { pos: [0, hy - 0.008, hr + 0.008], scale: [0.012, 0.022, 0.012], rot: [Math.PI / 2, 0, 0] }),
-      part(geo.sphere, fur, { pos: [-0.066, 0.01, 0], scale: [0.012, 0.035, 0.028], rot: [0, 0, 0.4] }),
-      part(geo.sphere, fur, { pos: [0.066, 0.01, 0], scale: [0.012, 0.035, 0.028], rot: [0, 0, -0.4] }),
-      part(geo.cone, fur, { pos: [0, hy + hr + 0.008, 0], scale: [0.012, 0.025, 0.012] }),
-      part(geo.sphere, sub, { pos: [-0.025, -0.065, 0.02], scale: [0.016, 0.008, 0.024] }),
-      part(geo.sphere, sub, { pos: [0.025, -0.065, 0.02], scale: [0.016, 0.008, 0.024] }),
-    );
-    addFace(group, { headY: hy + 0.006, headR: hr });
-  },
-
-  cat(group, doll, { fur, sub }) {
-    const { bodyRadius: br, headRadius: hr, headOffsetY: hy } = DOLL_SHAPE;
-    group.add(
-      part(geo.sphere, fur, { scale: [br, br * 0.95, br * 0.9] }),
-      part(geo.sphere, fur, { pos: [0, hy, 0], scale: [hr * 1.08, hr, hr] }),
-      part(geo.cone, fur, { pos: [-0.032, hy + 0.05, 0], scale: [0.02, 0.035, 0.016], rot: [0, 0, 0.3] }),
-      part(geo.cone, fur, { pos: [0.032, hy + 0.05, 0], scale: [0.02, 0.035, 0.016], rot: [0, 0, -0.3] }),
-      part(geo.sphere, fur, { pos: [0, -0.02, -0.07], scale: [0.012, 0.012, 0.045], rot: [0.6, 0, 0] }),
-      part(geo.sphere, fur, { pos: [-0.032, -0.055, 0.03], scale: s(0.022) }),
-      part(geo.sphere, fur, { pos: [0.032, -0.055, 0.03], scale: s(0.022) }),
-    );
-    // 노란 눈
-    group.add(
-      part(geo.sphere, sub, { pos: [-0.02, hy + 0.01, hr * 0.86], scale: [0.011, 0.013, 0.006] }),
-      part(geo.sphere, sub, { pos: [0.02, hy + 0.01, hr * 0.86], scale: [0.011, 0.013, 0.006] }),
-      part(geo.sphere, black, { pos: [-0.02, hy + 0.01, hr * 0.86 + 0.005], scale: [0.004, 0.01, 0.003] }),
-      part(geo.sphere, black, { pos: [0.02, hy + 0.01, hr * 0.86 + 0.005], scale: [0.004, 0.01, 0.003] }),
-    );
-  },
 };
 
 // 별도 파일로 만든 인형 (#49, #53, #55)
@@ -125,6 +96,17 @@ builders.hulaHamster = buildHulaHamster;
 builders.hulaCat = buildHulaCat; // #53
 builders.hulaBunny = buildHulaBunny; // #59
 builders.hulaMomonga = buildHulaMomonga; // #65
+builders.hulaRakko = buildHulaRakko;
+builders.hulaShisa = buildHulaShisa;
+builders.hulaKurimanju = buildHulaKurimanju;
+builders.knightPouch = buildKnightPouch;
+builders.knightPlain = buildKnightPlain;
+builders.knightCloth = buildKnightCloth;
+builders.knightShisa = buildKnightShisa;
+builders.bigMermaid = buildBigMermaid;
+builders.smallMermaid = buildSmallMermaid;
+builders.leafOne = buildLeafOne;
+builders.leafTwo = buildLeafTwo;
 
 // 인형 종류별로 합쳐 둔 부품 지오메트리 (같은 종류 인형끼리 공유, 해제하지 않음)
 const mergedParts = new Map();

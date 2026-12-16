@@ -6,28 +6,41 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(13, 10, 31, 0.7);
+  background: var(--veil);
   backdrop-filter: blur(4px);
   animation: fade-in 0.2s ease;
 }
 
+/* 땡땡이 편지지 + 점선 바느질 테두리 */
 .modal {
   position: relative;
   width: min(520px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: var(--panel);
-  border: 2px solid var(--panel-border);
-  border-radius: 24px;
-  padding: 24px;
+  color: var(--text);
+  background: var(--dots), var(--panel);
+  border: 3px solid var(--panel-border);
+  outline: 2px dashed #f9d6e2;
+  outline-offset: -11px;
+  border-radius: 32px;
+  padding: 26px 24px 24px;
   text-align: center;
+  box-shadow: 0 10px 0 #f3d3df, var(--soft-shadow);
   animation: pop-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
+/* 제목은 리본 모양 배지 */
 .modal-title {
+  display: inline-block;
   font-weight: normal;
-  font-size: 26px;
-  margin-bottom: 8px;
+  font-size: 24px;
+  color: var(--accent-deep);
+  background: #ffe3ec;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 4px 22px;
+  margin-bottom: 10px;
+  box-shadow: 0 3px 0 #f6c9d8;
 }
 
 .modal-body {
@@ -45,29 +58,63 @@
 .attend-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: 10px;
   width: 100%;
 }
 
+/* 날짜 칸은 분홍·하늘·민트·연보라가 번갈아 */
 .attend-day {
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid transparent;
-  border-radius: 14px;
+  --day: #fff0f4;
+  --day-edge: #f7dbe5;
+  position: relative;
+  background: var(--day);
+  border: 3px solid #fff;
+  border-radius: 20px;
   padding: 10px 4px;
+  box-shadow: 0 4px 0 var(--day-edge);
 }
+
+.attend-day:nth-child(4n + 2) { --day: #eaf6fc; --day-edge: #d2e9f5; }
+.attend-day:nth-child(4n + 3) { --day: #eaf8f1; --day-edge: #cdeadd; }
+.attend-day:nth-child(4n) { --day: #f3eefc; --day-edge: #e1d7f3; }
 
 .attend-day.bonus {
   grid-column: span 2;
-  background: rgba(255, 210, 63, 0.08);
+  --day: linear-gradient(135deg, #fff6d6, #ffe7ef);
+  --day-edge: #f2d99a;
 }
 
 .attend-day.today {
   border-color: var(--accent);
-  box-shadow: 0 0 16px rgba(255, 79, 163, 0.4);
+  box-shadow: 0 4px 0 var(--accent-deep), 0 0 0 4px #ffe3ec;
+  animation: today-bounce 1.6s ease-in-out infinite;
 }
 
-.attend-day.claimed {
-  opacity: 0.55;
+@keyframes today-bounce {
+  50% { transform: translateY(-4px); }
+}
+
+.attend-day.claimed .attend-icon,
+.attend-day.claimed .attend-reward {
+  opacity: 0.45;
+}
+
+/* 받은 날에는 동그란 "출석" 도장 */
+.attend-day.claimed::after {
+  content: '출석';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--accent-deep);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  transform: rotate(-14deg);
 }
 
 .attend-label {
@@ -81,14 +128,18 @@
 }
 
 .attend-reward {
-  color: var(--gold);
+  color: #c98a1a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attend-day.today { animation: none; }
 }
 
 /* ---------- 충전 ---------- */
 .charge-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 12px;
   width: 100%;
 }
 
@@ -96,26 +147,28 @@
   position: relative;
   font-family: var(--font);
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid transparent;
-  border-radius: var(--radius);
+  background: #fff;
+  border: 3px solid #f7e4ec;
+  border-radius: 22px;
   padding: 18px 8px;
   cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
+  box-shadow: 0 4px 0 #f3dbe5;
+  transition: border-color 0.15s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .charge-option:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .charge-option.selected {
-  border-color: var(--gold);
-  background: rgba(255, 210, 63, 0.1);
+  border-color: #f3cf73;
+  background: var(--butter);
+  box-shadow: 0 4px 0 #f0d58f;
 }
 
 .charge-gold {
   font-size: 22px;
-  color: var(--gold);
+  color: #c98a1a;
 }
 
 .charge-price {
@@ -125,13 +178,15 @@
 
 .charge-bonus {
   position: absolute;
-  top: -8px;
+  top: -10px;
   right: 8px;
   font-size: 12px;
   color: #fff;
   background: var(--accent);
+  border: 2px solid #fff;
   border-radius: 999px;
   padding: 2px 8px;
+  transform: rotate(6deg);
 }
 
 /* ---------- 야간 근무 ---------- */
@@ -139,6 +194,7 @@
   font-size: 64px;
 }
 
+/* 밤하늘도 파스텔: 연보라 → 분홍빛 노을 */
 .ad-screen {
   position: relative;
   width: 100%;
@@ -148,8 +204,10 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  border-radius: var(--radius);
-  background: linear-gradient(160deg, #1b1446, #3a1d5c 60%, #120d29);
+  color: #fff;
+  border: 3px solid #fff;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #8e8ccc, #b3a2e2 55%, #f2c2d6);
   overflow: hidden;
 }
 
@@ -158,10 +216,10 @@
   top: 10px;
   left: 10px;
   font-size: 12px;
-  color: #120d29;
-  background: var(--gold);
-  border-radius: 4px;
-  padding: 1px 6px;
+  color: #8a6a20;
+  background: var(--butter);
+  border-radius: 999px;
+  padding: 1px 8px;
 }
 
 .ad-moon {
@@ -175,16 +233,18 @@
 
 .ad-progress {
   width: 100%;
-  height: 10px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.1);
+  height: 12px;
+  border-radius: 999px;
+  background: #f1e8f8;
+  border: 2px solid #fff;
   overflow: hidden;
 }
 
 .ad-progress-fill {
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, var(--lilac) 0 6px, #ddd0f6 6px 12px);
   transition: width 0.1s linear;
 }
 
@@ -195,4 +255,100 @@
 @media (max-width: 480px) {
   .attend-grid { grid-template-columns: repeat(3, 1fr); }
   .attend-day.bonus { grid-column: span 3; }
+}
+
+/* ---------- 설정 (#95) ---------- */
+.modal-settings .modal-body {
+  align-items: stretch;
+  gap: 10px;
+}
+
+.setting-section {
+  font-weight: normal;
+  font-size: 18px;
+  color: var(--accent-2-deep);
+  margin-top: 6px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.setting-title {
+  flex: 0 0 96px;
+}
+
+.setting-row .hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  text-align: left;
+}
+
+.seg {
+  display: inline-flex;
+  background: #fff;
+  border: 2px solid var(--panel-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  font-family: var(--font);
+  font-size: 15px;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--accent-2-deep);
+  outline-offset: -2px;
+}
+
+.setting-slider {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setting-slider input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.setting-value {
+  min-width: 72px;
+  color: #c98a1a;
+}
+
+.setting-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.setting-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.setting-reset {
+  width: 100%;
+  margin-top: 6px;
 }

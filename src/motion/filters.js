@@ -86,4 +86,14 @@ export class BoolDebouncer {
     }
     return this.value;
   }
+
+  /**
+   * 켜지기까지 진행도 0 ~ 1 (#84 게이지). 이미 켜져 있으면 1, 켜지려는 중이 아니면 0.
+   * @param t 시각(초)
+   */
+  progress(t) {
+    if (this.value) return 1;
+    if (!this.pending?.value) return 0;
+    return Math.min(1, Math.max(0, (t - this.pending.since) / (this.onMs / 1000)));
+  }
 }
