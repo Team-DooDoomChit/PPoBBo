@@ -54,8 +54,9 @@ export class ClawGame {
 
   update(dt) {
     this.rounds.tick(dt);
-    this.claw.update(dt);
-    this.physics.step(dt);
+    // 집게는 물리와 같은 고정 간격으로 같이 움직인다 (집게만 앞서 가 인형을 파고들지 않게, #146)
+    const alpha = this.physics.advance(dt, (h) => this.claw.update(h));
+    this.claw.renderAt(alpha);
     this.#checkPrizes();
     this.dollBatch.sync();
   }
