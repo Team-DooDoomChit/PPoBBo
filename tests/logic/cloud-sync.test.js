@@ -119,14 +119,14 @@ test('버전이 다르거나 형식이 깨진 클라우드 문서는 없는 것�
 
 test('처음 로그인한 계정: 게스트 기록을 계정으로 옮기고 게스트 쪽은 비운다', async () => {
   wallet.addGold(500);
-  collection.addDoll('chick-yellow');
+  collection.addDoll('hamster-hula');
 
   await sync.start('alice');
 
   assert.equal(getScope(), 'u:alice');
   assert.equal(wallet.getGold(), INITIAL_GOLD + 500);
   assert.equal(remote.docs.get('alice').data.wallet.gold, INITIAL_GOLD + 500);
-  assert.ok(remote.docs.get('alice').data.collection['chick-yellow']);
+  assert.ok(remote.docs.get('alice').data.collection['hamster-hula']);
   assert.equal(scoped.has(null, 'wallet'), false, '게스트 기록은 계정으로 옮겨져 사라진다');
   assert.equal(sync.getStatus(), 'saved');
 });
@@ -176,17 +176,17 @@ test("migrateGuestData('upload'): 골드는 게스트 쪽, 도감은 합친다",
     cloudDoc({ wallet: { gold: 7777, history: [] }, collection: { 'cat-scarf': { count: 1, obtainedAt: 10, lastObtainedAt: 10 } } }),
   );
   wallet.addGold(100);
-  collection.addDoll('chick-yellow');
+  collection.addDoll('hamster-hula');
   await sync.start('alice');
 
   t = 2_000;
   assert.deepEqual(await sync.migrateGuestData('upload'), { ok: true });
 
   assert.equal(wallet.getGold(), INITIAL_GOLD + 100);
-  assert.deepEqual(Object.keys(collection.getCollection()).sort(), ['cat-scarf', 'chick-yellow']);
+  assert.deepEqual(Object.keys(collection.getCollection()).sort(), ['cat-scarf', 'hamster-hula']);
   const doc = remote.docs.get('alice');
   assert.equal(doc.data.wallet.gold, INITIAL_GOLD + 100);
-  assert.deepEqual(Object.keys(doc.data.collection).sort(), ['cat-scarf', 'chick-yellow']);
+  assert.deepEqual(Object.keys(doc.data.collection).sort(), ['cat-scarf', 'hamster-hula']);
   assert.equal(scoped.has(null, 'wallet'), false);
 });
 
@@ -251,7 +251,7 @@ test('로그인할 때 오프라인이면 게스트로 계속 플레이하고, �
 test('다른 기기가 나중에 저장한 골드는 이 기기에 반영되고, 도감은 합쳐진다', async () => {
   await sync.start('alice');
   t = 2_000;
-  collection.addDoll('chick-yellow');
+  collection.addDoll('hamster-hula');
   await sync.flush();
 
   remote.otherDevice('alice', {
@@ -260,9 +260,9 @@ test('다른 기기가 나중에 저장한 골드는 이 기기에 반영되고,
   });
 
   assert.equal(wallet.getGold(), 4242);
-  assert.deepEqual(Object.keys(collection.getCollection()).sort(), ['cat-scarf', 'chick-yellow']);
+  assert.deepEqual(Object.keys(collection.getCollection()).sort(), ['cat-scarf', 'hamster-hula']);
   await sync.flush(); // 합친 도감을 다시 올림
-  assert.deepEqual(Object.keys(remote.docs.get('alice').data.collection).sort(), ['cat-scarf', 'chick-yellow']);
+  assert.deepEqual(Object.keys(remote.docs.get('alice').data.collection).sort(), ['cat-scarf', 'hamster-hula']);
 });
 
 test('이 기기가 더 나중에 저장했으면 이 기기 골드가 이긴다', async () => {
@@ -306,14 +306,14 @@ test('오프라인에서 로그아웃하면 올리지 못한 변경이 있다고
 test('다시 로그인하면 클라우드 기록으로 이어 한다 (다른 브라우저)', async () => {
   await sync.start('alice');
   wallet.addGold(300);
-  collection.addDoll('chick-yellow');
+  collection.addDoll('hamster-hula');
   await sync.stop();
 
   useStorageBackend(); // 다른 브라우저
   wallet.reload();
   await sync.start('alice');
   assert.equal(wallet.getGold(), INITIAL_GOLD + 300);
-  assert.ok(collection.getCollection()['chick-yellow']);
+  assert.ok(collection.getCollection()['hamster-hula']);
 });
 
 test('로그아웃 뒤 늦게 도착한 클라우드 응답은 무시한다', async () => {
