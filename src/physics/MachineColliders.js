@@ -19,17 +19,18 @@ export function buildMachineColliders(physics) {
   const frontDepth = innerHalf - chute.minZ;
   physics.addStaticBox([frontWidth / 2, WALL, frontDepth / 2], [(chute.minX - innerHalf) / 2, floorY, (chute.minZ + innerHalf) / 2]);
 
-  // 유리 벽
+  // 유리 벽 (미끄러운 유리: 인형이 벽에 기대 끼지 않게, #146)
   const h = (GLASS_TOP_Y - PLAY_FLOOR_Y) / 2;
   const cy = PLAY_FLOOR_Y + h;
   const outer = innerHalf + WALL;
-  physics.addStaticBox([outer, h, WALL], [0, cy, outer]);
-  physics.addStaticBox([outer, h, WALL], [0, cy, -outer]);
-  physics.addStaticBox([WALL, h, outer], [outer, cy, 0]);
-  physics.addStaticBox([WALL, h, outer], [-outer, cy, 0]);
+  const { glass } = physics.materials;
+  physics.addStaticBox([outer, h, WALL], [0, cy, outer], GROUP.STATIC, glass);
+  physics.addStaticBox([outer, h, WALL], [0, cy, -outer], GROUP.STATIC, glass);
+  physics.addStaticBox([WALL, h, outer], [outer, cy, 0], GROUP.STATIC, glass);
+  physics.addStaticBox([WALL, h, outer], [-outer, cy, 0], GROUP.STATIC, glass);
 
   // 천장
-  physics.addStaticBox([outer, WALL, outer], [0, GLASS_TOP_Y + WALL, 0]);
+  physics.addStaticBox([outer, WALL, outer], [0, GLASS_TOP_Y + WALL, 0], GROUP.STATIC, glass);
 
   // 배출구 칸막이 (인형이 굴러 들어가지 않도록). 쌓인 인형이 넘어 들어가지 않게 보이는 칸막이보다 높게 둔다.
   // 집게에 매달린 인형은 이보다 훨씬 높은 곳에서 옮기므로 걸리지 않는다
