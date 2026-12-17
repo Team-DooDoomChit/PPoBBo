@@ -48,6 +48,7 @@ export class ClawController {
   #held = null; // { doll, constraint, grip, offset }
   #prongOpen = 0;
   #grabTried = false;
+  #prevModel = null; // 직전 update() 전의 { x, z, cable } (그릴 때 보간용)
 
   constructor({ machine, physics, getDolls, onEvent, getGripBonus = () => 0 }) {
     this.machine = machine;
@@ -111,8 +112,10 @@ export class ClawController {
     return true;
   }
 
+  /** 물리 한 스텝만큼 진행한다 (ClawGame이 물리와 같은 고정 간격으로 부른다, #146) */
   update(dt) {
     this.#stateTime += dt;
+    this.#prevModel = { x: this.x, z: this.z, cable: this.cable };
     const prev = this.#headBottom();
 
     switch (this.state) {
@@ -139,7 +142,18 @@ export class ClawController {
     }
 
     this.#applyToBody(prev, dt);
-    this.#applyToModel();
+  }
+
+  /**
+   * 화면의 집게를 직전 스텝과 이번 스텝 사이 alpha 지점에 둔다 (인형 보간과 맞춘다).
+   * 물리 스텝이 없던 프레임에도 불러 집게가 화면 주사율대로 부드럽게 움직이게 한다.
+   */
+  renderAt(alpha = 1) {
+    const from = this.#prevModel ?? this;
+    const lerp = (a, b) => a + (b - a) * alpha;
+    this.machine.setClawPosition(lerp(from.x, this.x), lerp(from.z, this.z));
+    this.machine.setCableLength(lerp(from.cable, this.cable));
+    this.machine.setProngOpen(Math.min(this.#prongOpen, this.#wallRoom()));
   }
 
   // ---------- 상태별 처리 ----------
@@ -294,12 +308,6 @@ export class ClawController {
       this.body.position.copy(next);
       this.body.velocity.set(0, 0, 0);
     }
-  }
-
-  #applyToModel() {
-    this.machine.setClawPosition(this.x, this.z);
-    this.machine.setCableLength(this.cable);
-    this.machine.setProngOpen(Math.min(this.#prongOpen, this.#wallRoom()));
   }
 
   /** 벽에 가까우면 집게발이 유리를 뚫고 나가 보이지 않도록 덜 벌린다 (0 = 닫힌 채, 1 = 다 벌림) */

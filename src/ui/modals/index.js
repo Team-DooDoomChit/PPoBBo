@@ -24,5 +24,8 @@ export function setupModals(hud) {
 
   eventBus.on('ui:open-modal', ({ name }) => MODALS[name]?.());
 
-  if (!gameApi.getAttendance().claimedToday) openAttendanceModal();
+  // 오늘 출석 전이면 출석체크 창을 띄운다 (첫 로딩·입장 연출이 끝난 뒤에)
+  eventBus.once('app:ready', () => {
+    if (!gameApi.getAttendance().claimedToday) openAttendanceModal();
+  });
 }

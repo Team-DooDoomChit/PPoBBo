@@ -48,3 +48,41 @@ test('보이는 칸막이보다 높이 날아온 인형도 배출구로 넘어�
   for (let i = 0; i < 30; i++) game.update(1 / 60);
   assert.ok(body.position.x < chute.minX, `인형 x ${body.position.x}`);
 });
+
+test('여러 판 해도 인형이 집게에 밀려 끼어 위로 떠 있지 않는다 (#146)', () => {
+  const random = Math.random;
+  let seed = 9; // main(#146 전)에서는 2판째에 인형이 0.25m 넘게 떠 있던 순서
+  Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  try {
+    const game = newGame('bear');
+    const dt = 1 / 30;
+    for (let round = 0; round < 6; round++) {
+      game.claw.startRound();
+      game.claw.setMoveInput(Math.random() * 2 - 1, Math.random() * 2 - 1);
+      for (let i = 0; i < 0.8 / dt; i++) game.update(dt);
+      game.claw.setMoveInput(0, 0);
+      game.claw.drop();
+      for (let i = 0; i < 12 / dt && game.claw.state !== 'idle'; i++) game.update(dt);
+      for (let i = 0; i < 2 / dt; i++) game.update(dt);
+      const highest = Math.max(...game.dolls.map((d) => d.body.position.y - PLAY_FLOOR_Y));
+      assert.ok(highest < 0.25, `${round + 1}판 뒤 가장 높은 인형 ${highest.toFixed(2)}m`);
+    }
+  } finally {
+    Math.random = random;
+  }
+});
+
+test('물리 진행: 프레임 시간과 상관없이 고정 간격으로 진행하고, 화면 물체는 두 스텝 사이를 보간한다 (#146)', () => {
+  const game = newGame('bear');
+  const doll = game.dolls[0];
+  doll.body.wakeUp();
+  doll.body.velocity.set(0, 0, 0.5);
+  doll.body.collisionResponse = false; // 다른 인형에 막히지 않고 일정하게 움직이게
+  game.physics.world.gravity.set(0, 0, 0);
+  const z0 = doll.body.position.z;
+  const alpha = game.physics.advance(1 / 240 + 1 / 120); // 한 스텝 반
+  assert.ok(Math.abs(alpha - 0.5) < 1e-6, `남은 비율 ${alpha}`);
+  const moved = doll.body.position.z - z0;
+  assert.ok(Math.abs(moved - 0.5 / 120) < 1e-4, `물리는 한 스텝만 ${moved}`);
+  assert.ok(Math.abs(doll.mesh.position.z - z0 - moved * 0.5) < 1e-4, '화면은 직전 스텝과 이번 스텝의 중간');
+});

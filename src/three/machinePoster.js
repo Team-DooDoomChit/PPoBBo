@@ -7,9 +7,55 @@ import { createDollMesh, disposeDollMesh } from './DollFactory.js';
  * 뽑기 기계 안쪽 뒷면에 붙이는 미니 포스터: 기계 이름 아래 이 기계에서 나오는 인형들이 단체 사진처럼 모여 있다.
  * 기계 안에 무엇이 들어 있는지 미리 보여 준다. 인형은 실제 크기 비율대로 그리고, 레어 인형은 가운데에 선다.
  *
- * 썸네일은 인형을 한 번씩 그려 만들기 때문에, 시작 화면이 늦어지지 않게 첫 화면 뒤에 하나씩 그려 넣는다
+ * 썸네일은 인형을 한 번씩 그려 만들어 시간이 걸린다. 첫 로딩 화면이 finishPosterThumbnails()로 다 그려 두고
+ * (들어가서 포스터가 하나씩 채워지는 게 보이지 않게), 그 전에는 쉬는 틈에 하나씩 그려 넣는다
  * (만든 썸네일은 DollPreview가 캐시해 수집 화면·선택 화면도 그대로 쓴다).
  */
+
+// 아직 포스터에 못 넣은 인형 썸네일 (모든 포스터 공용): { doll, add(img) }
+const queue = [];
+let idleScheduled = false;
+const later = (fn) => (globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 200)))(fn);
+
+/** 썸네일 하나를 불러와 포스터에 넣는다 (실패해도 넘어간다) */
+function loadThumbnail({ doll, add }) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      add(img);
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = getDollThumbnail(doll, 384);
+  });
+}
+
+/** 쉬는 틈에 하나씩 (프레임을 막지 않게) */
+function scheduleIdle() {
+  if (idleScheduled || !queue.length) return;
+  idleScheduled = true;
+  later(async () => {
+    idleScheduled = false;
+    const item = queue.shift();
+    if (item) await loadThumbnail(item);
+    scheduleIdle();
+  });
+}
+
+/**
+ * 남은 포스터 썸네일을 지금 다 그린다 (첫 로딩 화면에서 부름).
+ * @param {(done: number, total: number) => void} [onProgress]
+ * @param {() => Promise<void>} [rest] 하나 그릴 때마다 쉬는 방법 (로딩 막대가 움직이게)
+ */
+export async function finishPosterThumbnails(onProgress, rest = () => Promise.resolve()) {
+  const total = queue.length;
+  let done = 0;
+  while (queue.length) {
+    await loadThumbnail(queue.shift());
+    onProgress?.(++done, total);
+    await rest();
+  }
+}
 
 export const POSTER = { width: 0.64, height: 0.4, canvas: [1024, 640] };
 
@@ -196,22 +242,17 @@ export function createMachinePoster(config) {
   };
   draw();
 
-  // 썸네일을 하나씩 (프레임을 막지 않게 쉬는 틈에) 그려 넣는다
-  const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
-  let next = 0;
-  const loadNext = () => {
-    if (next >= dolls.length) return;
-    const doll = dolls[next++];
-    const img = new Image();
-    img.onload = () => {
-      images.set(doll.id, { img, crop: cropBox(img), real: modelHeight(doll) });
-      draw();
-      later(loadNext);
-    };
-    img.onerror = () => later(loadNext);
-    img.src = getDollThumbnail(doll, 384);
-  };
-  later(loadNext);
+  // 썸네일은 공용 대기열에 넣어 두고 하나씩 그려 넣는다 (첫 로딩 화면이 한꺼번에 끝낼 수도 있다)
+  for (const doll of dolls) {
+    queue.push({
+      doll,
+      add: (img) => {
+        images.set(doll.id, { img, crop: cropBox(img), real: modelHeight(doll) });
+        draw();
+      },
+    });
+  }
+  scheduleIdle();
   // 글꼴(Jua)이 늦게 오면 다시 그린다
   document.fonts?.ready.then(draw);
 

@@ -954,3 +954,35 @@
 @media (prefers-reduced-motion: reduce) {
   .practice-icon { animation: none; }
 }
+
+/* ---------- 첫 로딩이 끝나고 들어올 때 (main.js가 body에 app-entering을 잠깐 붙인다) ---------- */
+/* 로딩 화면(셔터)이 올라가는 동안 카메라가 오락실로 들어가고, 상단 바가 내려오고, 메뉴가 통통 올라온다 */
+.app-entering .hud {
+  animation: enter-drop 0.6s 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.app-entering #ui > .screen {
+  animation: enter-rise 0.7s 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes enter-drop {
+  from {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+
+@keyframes enter-rise {
+  from {
+    transform: translateY(40px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-entering .hud,
+  .app-entering #ui > .screen {
+    animation-name: fade-in;
+    animation-timing-function: ease;
+  }
+}

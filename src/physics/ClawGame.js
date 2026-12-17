@@ -2,7 +2,9 @@ import { PhysicsWorld } from './PhysicsWorld.js';
 import { buildMachineColliders, isInChute, isOverChute } from './MachineColliders.js';
 import { createDollBody } from './DollBody.js';
 import { ClawController, CLAW_STATE } from './ClawController.js';
+import * as THREE from 'three';
 import { createDollMesh, disposeDollMesh } from '../three/DollFactory.js';
+import { DollBatch } from '../three/DollBatch.js';
 import { pickRandomDoll } from '../data/dolls.js';
 import { MACHINE_SPEC, PLAY_FLOOR_Y } from '../three/machineSpec.js';
 import { eventBus } from '../core/EventBus.js';
@@ -39,6 +41,11 @@ export class ClawGame {
     /** 연습 모드 (#85). true인 동안 시작한 판은 연습 판 */
     this.practice = false;
     this.practiceRounds = new Set();
+    // 인형은 종류마다 묶어 그린다 (#145): 범위는 기계 안쪽 (바닥 ~ 유리 천장)
+    this.dollBatch = new DollBatch(
+      machine.group,
+      new THREE.Sphere(new THREE.Vector3(0, PLAY_FLOOR_Y + MACHINE_SPEC.glassHeight / 2, 0), MACHINE_SPEC.glassHeight),
+    );
 
     buildMachineColliders(this.physics);
     this.claw = new ClawController({
@@ -51,35 +58,44 @@ export class ClawGame {
 
     this.#spawnLayers(INITIAL_DOLLS);
     this.physics.settle(2.5);
+    this.dollBatch.sync();
   }
 
   update(dt) {
     this.rounds.tick(dt);
-    this.claw.update(dt);
-    this.physics.step(dt);
+    // 집게는 물리와 같은 고정 간격으로 같이 움직인다 (집게만 앞서 가 인형을 파고들지 않게, #146)
+    const alpha = this.physics.advance(dt, (h) => this.claw.update(h));
+    this.claw.renderAt(alpha);
     this.#checkPrizes();
+    this.dollBatch.sync();
   }
 
   // ---------- 인형 ----------
 
   #spawnDoll(position) {
     const data = pickRandomDoll(this.machineId);
-    const mesh = createDollMesh(data);
+    // 묶어 그리는 인형은 화면에 넣지 않는 자리표만 받는다 (.glb 인형은 메시를 그대로)
+    const slot = this.dollBatch.add(data);
+    const mesh = slot ?? createDollMesh(data);
     const body = createDollBody(this.physics.materials.doll, position, data.type);
     // 쓰러진 자세로 떨어뜨린다: 뒤로 눕거나 옆으로 기울되, 얼굴은 대체로 위나 앞(플레이어 쪽)을 본다
     const lean = (Math.random() < 0.5 ? -1 : 1) * Math.random() * 1.4;
     body.quaternion.setFromEuler(-0.2 - Math.random() * 1.2, (Math.random() - 0.5) * 2, lean);
-    this.machine.group.add(mesh);
+    if (!slot) this.machine.group.add(mesh);
     this.physics.addBody(body, mesh);
-    const doll = { data, body, mesh };
+    const doll = { data, body, mesh, batched: Boolean(slot) };
     this.dolls.push(doll);
     return doll;
   }
 
   #removeDoll(doll) {
     this.physics.removeBody(doll.body);
-    this.machine.group.remove(doll.mesh);
-    disposeDollMesh(doll.mesh);
+    if (doll.batched) {
+      this.dollBatch.remove(doll.mesh);
+    } else {
+      this.machine.group.remove(doll.mesh);
+      disposeDollMesh(doll.mesh);
+    }
     this.dolls.splice(this.dolls.indexOf(doll), 1);
   }
 
@@ -150,6 +166,8 @@ export class ClawGame {
     const practice = round != null && this.practiceRounds.has(round);
     if (event === 'claw:round-end') {
       this.rounds.onRoundEnd();
+      // 한 판 동안 집게에 밀려 끼어 있던 채 잠든 인형도 다시 자리 잡게 깨운다 (#146)
+      for (const doll of this.dolls) doll.body.wakeUp();
       if (practice) return;
     }
     this.#emit(event, practice ? { ...payload, round, practice: true } : { ...payload, round });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createCheckerTexture, createTextTexture } from './textures.js';
 import { CityOutside } from './CityOutside.js';
+import { mergeStatic } from './mergeStatic.js';
 
 const ROOM = { width: 12, depth: 10, height: 4 };
 
@@ -55,6 +56,9 @@ export class ArcadeRoom {
     this.#buildSign();
     this.city = new CityOutside();
     this.group.add(this.city.group);
+    // 움직이지 않는 부품 천여 개를 머티리얼마다 하나로 합친다 (그리기 호출 줄이기, #145). 달리는 차는 그대로
+    const cars = [...this.city.traffic, ...this.city.loop.cars].map(({ car }) => car);
+    mergeStatic(this.group, { keep: cars });
   }
 
   /** 매 프레임: 창밖 차가 달린다 */
