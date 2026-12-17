@@ -20,19 +20,27 @@ const MOTOR_FULL_SPEED = 0.3; // m/s: 이 속도면 모터 소리 최대
 const WIN_GAP = 1.2; // 초: 한 판에 여러 개 들어와도 팡파레는 한 번만
 
 /**
+ * 소리 엔진만 먼저 만든다: 첫 로딩 화면부터 로딩 곡을 틀 수 있게 (첫 클릭·키 입력 뒤부터 들린다).
+ * 저장된 음소거·음량을 그대로 따른다.
+ */
+export function createSoundEngine({ track = DEFAULT_TRACK } = {}) {
+  const engine = new SoundEngine();
+  engine.setSettings(gameApi.getSettings());
+  // 브라우저는 사용자가 누른 뒤에만 소리를 허락한다
+  const unlock = () => engine.unlock();
+  for (const type of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(type, unlock, { capture: true, passive: true });
+  engine.playTrack(track);
+  return engine;
+}
+
+/**
  * 배경음·효과음 연결 (#83).
  * - 첫 클릭·키 입력 때 오디오를 연다 (브라우저 자동 재생 제한).
  * - 음소거·음량은 settings(soundMuted, bgmVolume, sfxVolume)에 저장돼 새로고침 뒤에도 유지된다.
  * - 상단 바에 🔊/🔇 버튼을 붙인다.
  */
-export function setupSound({ hud, sceneManager, getActiveGame }) {
-  const engine = new SoundEngine();
+export function setupSound({ engine = createSoundEngine(), hud, sceneManager, getActiveGame }) {
   const play = (name) => engine.unlocked && SFX[name](engine);
-  engine.setSettings(gameApi.getSettings());
-
-  // 브라우저는 사용자가 누른 뒤에만 소리를 허락한다
-  const unlock = () => engine.unlock();
-  for (const type of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(type, unlock, { capture: true, passive: true });
 
   // 🔊 음소거 버튼
   const muteBtn = hud.addAction('🔊', () => gameApi.updateSettings({ soundMuted: !gameApi.getSettings().soundMuted }), '소리 끄기');
@@ -49,7 +57,7 @@ export function setupSound({ hud, sceneManager, getActiveGame }) {
     renderMute(settings);
   });
 
-  // 배경음: 화면마다 (첫 화면은 메인이라 로비 곡. 실제 재생은 첫 입력 뒤)
+  // 배경음: 화면마다 (첫 화면은 메인이라 로딩 화면부터 이어 온 로비 곡 그대로. 실제 재생은 첫 입력 뒤)
   engine.playTrack(DEFAULT_TRACK);
   eventBus.on('screen:changed', ({ name }) => engine.playTrack(TRACK_FOR_SCREEN[name] ?? DEFAULT_TRACK));
 
