@@ -79,11 +79,23 @@ export class ClawController {
     return this.state !== CLAW_STATE.IDLE;
   }
 
-  /** 코인 투입 후 라운드 시작 */
-  startRound() {
+  /**
+   * 코인 투입 후 라운드 시작
+   * @param {{ time?: number }} [options] time: 집게를 움직일 수 있는 시간(초). 연습 모드(#85)는 Infinity
+   */
+  startRound({ time = PLAY_TIME } = {}) {
     if (this.state !== CLAW_STATE.IDLE) return false;
-    this.timeLeft = PLAY_TIME;
+    this.timeLeft = time;
     this.#setState(CLAW_STATE.READY);
+    return true;
+  }
+
+  /** 집게를 내리기 전(READY)에만: 판을 그만두고 대기로 (연습 모드를 나갈 때, #85). claw:round-end는 내지 않는다 */
+  cancelRound() {
+    if (this.state !== CLAW_STATE.READY) return false;
+    this.timeLeft = 0;
+    this.setMoveInput(0, 0);
+    this.#setState(CLAW_STATE.IDLE);
     return true;
   }
 

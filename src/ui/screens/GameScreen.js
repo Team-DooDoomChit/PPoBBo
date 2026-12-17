@@ -7,6 +7,9 @@ import { eventBus } from '../../core/EventBus.js';
 import { h, formatGold } from '../dom.js';
 import { toast } from '../toast.js';
 import { failText } from '../failText.js';
+import { openModal } from '../modal.js';
+import { practiceProgress } from '../../logic/practice.js';
+import { createPracticePanel } from './practicePanel.js';
 
 const STATE_TEXT = {
   [CLAW_STATE.IDLE]: '코인을 넣어 주세요',
@@ -21,11 +24,33 @@ const STATE_TEXT = {
 /** 한 판에 얻은 인형 수 → 더블 보너스 표시 이름 (#93) */
 const comboLabel = (count) => (count === 2 ? 'DOUBLE!' : count === 3 ? 'TRIPLE!' : `${count} COMBO!`);
 
-/** 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 획득 팝업 */
-export function GameScreen(ctx, { machineId }) {
+/** 처음 게임 화면에 들어왔을 때 연습을 권한다 (#85). 한 번만 묻는다 */
+function offerPractice(onAccept) {
+  if (!practiceProgress.shouldOffer()) return;
+  practiceProgress.markOffered();
+  const modal = openModal({ title: '연습해 볼까요?', className: 'practice-offer' });
+  modal.body.append(
+    h('p', {}, '처음이라면 골드를 쓰지 않고 손동작을 하나씩 따라 해 볼 수 있어요.'),
+    h('p', { class: 'hint' }, '✊ 쥐기 → 🕹️ 기울이기 → 🖐 펴기 → ⬇️ 누르기 → 👌 OK → 🙂 고개 돌리기 (1분쯤 걸려요)'),
+    h(
+      'div',
+      { class: 'modal-buttons' },
+      h('button', { class: 'btn btn-primary modal-action', onClick: () => (modal.close(), onAccept()) }, '✋ 연습하기'),
+      h('button', { class: 'btn btn-ghost', onClick: () => modal.close() }, '바로 시작'),
+    ),
+    h('p', { class: 'hint' }, '메인 메뉴의 "모션 연습"으로 언제든 다시 할 수 있어요'),
+  );
+}
+
+/**
+ * 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 획득 팝업
+ * practice: true면 연습 모드 (#85): 골드를 쓰지 않는 연습 판으로 동작을 하나씩 따라 한다 (practicePanel.js)
+ */
+export function GameScreen(ctx, { machineId, practice = false }) {
   const { arcade, getGame, router, sceneManager, setActiveGame } = ctx;
   const machine = getMachine(machineId);
   const game = getGame(machineId);
+  game.practice = practice;
   setActiveGame(game);
   arcade.focusMachine(machineId);
 
@@ -36,7 +61,9 @@ export function GameScreen(ctx, { machineId }) {
   const renderPity = ({ bonus }) => (pityBadge.hidden = !(bonus > 0));
   renderPity(gameApi.getPity(machineId));
   let shownSeconds = null;
-  const backBtn = h('button', { class: 'btn btn-ghost back-btn', onClick: () => router.go('select', { machineId }) }, '← 나가기');
+  // 연습은 메인 메뉴나 게임 화면(연습 제안)에서 들어오므로 온 곳으로 돌아간다
+  const leave = () => (practice ? router.back('select') : router.go('select', { machineId }));
+  const backBtn = h('button', { class: 'btn btn-ghost back-btn', onClick: leave }, '← 나가기');
   const motionHint = h(
     'p',
     { class: 'hint controls-hint', hidden: true },
@@ -51,7 +78,7 @@ export function GameScreen(ctx, { machineId }) {
 
   /** @param {'button' | 'keyboard' | 'motion'} source 코인을 넣은 방식 (분석 이벤트 #104) */
   function insertCoin(source) {
-    if (game.claw.isPlaying) return;
+    if (practice || game.claw.isPlaying) return; // 연습 판은 practicePanel이 연다 (골드를 쓰지 않음)
     const result = gameApi.spendGold(machine.price);
     if (!result.ok) {
       // 잔액 부족이 아닌 실패(예: invalid-amount)는 충전을 권하지 않는다
@@ -68,11 +95,13 @@ export function GameScreen(ctx, { machineId }) {
 
   function render(state = game.claw.state) {
     const playing = state !== CLAW_STATE.IDLE;
-    statusText.textContent = STATE_TEXT[state];
+    // 연습 판(#85)은 코인 없이 바로 열린다
+    statusText.textContent = practice && state === CLAW_STATE.IDLE ? '준비 중...' : practice && state === CLAW_STATE.READY ? '집게를 움직여 보세요' : STATE_TEXT[state];
     coinBtn.hidden = playing;
     dropBtn.hidden = state !== CLAW_STATE.READY;
     timerText.hidden = state !== CLAW_STATE.READY;
-    backBtn.disabled = playing;
+    // 연습 판은 집게를 내리기 전(READY)이면 언제든 나갈 수 있다
+    backBtn.disabled = practice ? playing && state !== CLAW_STATE.READY : playing;
   }
 
   // 도감 저장 실패(#13, collection:error)는 doll:won을 처리하는 같은 emit 안에서 온다.
@@ -117,6 +146,7 @@ export function GameScreen(ctx, { machineId }) {
       toast(ok ? `🎉 ${comboLabel(count)} 보너스 🪙 +${formatGold(bonus)}` : `🎉 ${comboLabel(count)} (보너스 저장 실패)`, { type: ok ? 'bonus' : 'warn', duration: 2600 }),
     )),
     eventBus.on('doll:won', mine(({ dollId }) => queueMicrotask(() => showPrize(dollId)))),
+    eventBus.on('practice:won', mine(() => toast('🎉 들어갔어요! 연습이라 도감에는 들어가지 않아요', { type: 'good', duration: 2200 }))),
     eventBus.on('collection:error', onSaveFailed),
     eventBus.on('input:coin', ({ source = 'keyboard' } = {}) => insertCoin(source)),
     // 모션 안내는 카메라가 켜져 있을 때만 (모바일에서 안내가 여러 줄로 꺾이지 않게 줄도 나눴다)
@@ -134,31 +164,47 @@ export function GameScreen(ctx, { machineId }) {
     }),
   ];
 
+  const practicePanel = practice
+    ? createPracticePanel({ game, machine, motion: ctx.motion, onPlay: () => router.go('game', { machineId }) })
+    : null;
+  if (practicePanel) offs.push(sceneManager.onUpdate((dt) => practicePanel.update(dt)));
+
   const el = h(
     'div',
     {},
     backBtn,
-    h(
-      'div',
-      { class: 'game-panel' },
-      timerText,
-      pityBadge,
-      statusText,
-      h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
-      motionHint,
-      h('p', { class: 'hint controls-hint' }, '⌨️ 방향키: 이동 · Space: 내리기 · C: 코인 · 🖱 드래그: 시점'),
-    ),
+    practicePanel
+      ? h('div', { class: 'game-panel game-panel-practice' }, statusText, practicePanel.el)
+      : h(
+          'div',
+          { class: 'game-panel' },
+          timerText,
+          pityBadge,
+          statusText,
+          h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
+          motionHint,
+          h('p', { class: 'hint controls-hint' }, '⌨️ 방향키: 이동 · Space: 내리기 · C: 코인 · 🖱 드래그: 시점'),
+        ),
   );
   render();
+  if (!practice) queueMicrotask(() => offerPractice(() => router.go('game', { machineId, practice: true })));
+
+  /** 연습 판은 집게를 내리기 전이면 그만두고 나갈 수 있다 */
+  const busy = () => game.claw.isPlaying && !(practice && game.claw.state === CLAW_STATE.READY);
 
   return {
     el,
     canLeave() {
-      if (game.claw.isPlaying) toast('게임이 끝난 뒤에 이동할 수 있어요', { type: 'warn' });
-      return !game.claw.isPlaying;
+      if (busy()) toast('게임이 끝난 뒤에 이동할 수 있어요', { type: 'warn' });
+      return !busy();
     },
     dispose() {
       offs.forEach((off) => off());
+      practicePanel?.dispose();
+      if (practice) {
+        game.cancelRound();
+        game.practice = false;
+      }
       setActiveGame(null);
     },
   };

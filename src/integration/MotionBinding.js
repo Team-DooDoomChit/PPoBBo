@@ -12,7 +12,7 @@ const BUTTON_FLASH_TIME = 0.25;
 //   - |yaw|가 trigger를 넘는 순간 그 방향으로 step만큼 한 번 부드럽게 돈다
 //   - 계속 돌리고 있어도 더 돌지 않고, 정면(rearm 안)으로 돌아와도 시점은 그대로다
 //   - 다시 넘기려면 정면으로 돌아왔다가 다시 돌린다 (8번이면 한 바퀴)
-const HEAD_STEP = Object.freeze({
+export const HEAD_STEP = Object.freeze({
   trigger: 0.25, // 라디안(약 14도). 이만큼 돌려야 넘어간다 (화면을 보며 생기는 작은 움직임은 무시)
   rearm: 0.1, // 이 안으로 돌아와야 다음 넘기기 준비
   step: Math.PI / 4, // 한 번에 45도
@@ -78,7 +78,8 @@ export function setupMotionBinding({ sceneManager, arcade, router, getActiveGame
     } else if (screen === 'game') {
       // 입력 방식(next.source: motion / keyboard)은 분석 이벤트(#104)에 쓴다
       const game = getActiveGame();
-      if (rising('isFist') && game?.claw.drop()) eventBus.emit('game:drop', { machineId: game.machineId, source: next.source });
+      // 연습 모드(#85)의 내리기는 분석 이벤트로 보내지 않는다
+      if (rising('isFist') && game?.claw.drop() && !game.practice) eventBus.emit('game:drop', { machineId: game.machineId, source: next.source });
       if (rising('isOk')) eventBus.emit('input:coin', { source: next.source });
     }
   });

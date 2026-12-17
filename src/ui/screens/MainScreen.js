@@ -1,5 +1,9 @@
 import { h } from '../dom.js';
 import { bindMachinePicking } from './machinePicking.js';
+import { MACHINES } from '../../data/machines.js';
+
+/** 모션 연습(#85)에 쓰는 기계: 첫 번째 기계 (연습 판이라 골드를 쓰지 않는다) */
+const PRACTICE_MACHINE = MACHINES[0].id;
 
 /** 메인 오락실 화면: 전체 시점 + 시작 메뉴 */
 export function MainScreen(ctx) {
@@ -21,6 +25,7 @@ export function MainScreen(ctx) {
         { class: 'menu-buttons' },
         h('button', { class: 'btn btn-primary btn-lg', onClick: () => router.go('select') }, '🎮 기계 고르기'),
         h('button', { class: 'btn btn-ghost btn-lg', onClick: () => router.go('collection') }, '📖 인형 도감'),
+        h('button', { class: 'btn btn-ghost btn-lg', onClick: () => router.go('game', { machineId: PRACTICE_MACHINE, practice: true }) }, '✋ 모션 연습'),
       ),
       h('p', { class: 'hint' }, '기계를 클릭해도 바로 고를 수 있어요'),
     ),
