@@ -18,6 +18,8 @@ import { setupKeyboardInput } from './integration/KeyboardInput.js';
 import { setupMotionBinding } from './integration/MotionBinding.js';
 import { setupMotion } from './motion/setupMotion.js';
 import { createSoundEngine, setupSound } from './audio/setupSound.js';
+// 구글 로그인(선택): 불러오면 로그인 상태를 확인하고, 로그인 중이면 기록을 클라우드와 맞춘다 (#38)
+import { auth } from './integration/auth.js';
 import { preloadDollModels } from './three/DollPreview.js';
 import { finishPosterThumbnails } from './three/machinePoster.js';
 import { DOLLS } from './data/dolls.js';
@@ -103,7 +105,7 @@ async function start() {
   // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
   const motion = setupMotion();
 
-  if (import.meta.env.DEV) window.__ppobbo = { sceneManager, arcade, games, router, eventBus, inputState, motion, sound };
+  if (import.meta.env.DEV) window.__ppobbo = { sceneManager, arcade, games, router, eventBus, inputState, motion, sound, auth };
   sceneManager.start();
 
   // 첫 프레임(셰이더 준비)을 로딩 화면 뒤에서 그린 다음, 기계마다 인형을 채운다
