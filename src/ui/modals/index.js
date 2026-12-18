@@ -20,9 +20,10 @@ const MODALS = {
  */
 export function setupModals(hud, { loginRequired = false } = {}) {
   hud.addAction('📅', openAttendanceModal, '출석체크');
-  hud.addAction('🌙', openNightShiftModal, '야간 근무');
-  hud.addAction('💰 충전', openChargeModal, '골드 충전');
   hud.addAction('⚙️', openSettingsModal, '설정');
+  // 골드를 버는 곳은 골드 옆에 (#37 디자인 정리)
+  hud.addGoldAction('🌙', openNightShiftModal, '야간 근무');
+  hud.addGoldAction('＋', openChargeModal, '골드 충전', { inPill: true });
 
   eventBus.on('ui:open-modal', ({ name }) => MODALS[name]?.());
 

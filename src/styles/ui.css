@@ -279,6 +279,62 @@
   box-shadow: 0 3px 0 #f0d58f;
 }
 
+/* 골드 + 바로가기 (야간 근무 🌙, 충전 ＋) */
+.hud-wallet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gold-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gold-pill:has(.gold-plus) {
+  padding-right: 5px;
+}
+
+.gold-plus,
+.gold-chip {
+  display: grid;
+  place-items: center;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.gold-plus:hover,
+.gold-chip:hover { transform: translateY(-2px) scale(1.06); }
+.gold-plus:active,
+.gold-chip:active { transform: translateY(1px); }
+
+/* 충전: 골드 알약 끝의 분홍 ＋ */
+.gold-plus {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--accent);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--accent-deep);
+}
+
+/* 야간 근무: 골드 왼쪽의 동그란 단추 (골드 알약과 같은 높이) */
+.gold-chip {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 19px;
+  background: #eef3ff;
+  border: 2px solid #c9d6f5;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #c3cfee;
+}
+
 .gold-pill.bump {
   animation: bump 0.35s ease;
 }
@@ -1122,6 +1178,9 @@
   .side-tab { height: 42px; padding: 0 10px 0 9px; }
   .side-tab-icon { font-size: 19px; }
   .gold-pill { font-size: 16px; padding: 4px 10px; white-space: nowrap; }
+  .hud-wallet { gap: 6px; }
+  .gold-chip { width: 34px; height: 34px; font-size: 16px; }
+  .gold-plus { width: 22px; height: 22px; font-size: 15px; }
   .btn-lg { font-size: 17px; padding: 12px 20px; }
   .select-panel { bottom: 88px; }
   .machine-card { flex-basis: 170px; }
@@ -1136,22 +1195,98 @@
   .title { animation: none; }
 }
 
-/* 게임 화면 '❓ 조작 방법' 버튼 (안내 글 대신) */
+/* 게임 패널 카드: 메인 메뉴와 같은 반투명 유리 카드 (상태 → 버튼 → 조작 방법) */
+#ui .game-card {
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 26px;
+  box-shadow: 0 12px 32px rgba(214, 150, 180, 0.25), inset 0 1px 0 #fff;
+}
+
+.game-card .game-timer:empty { display: none; }
+
+.game-card .game-status {
+  padding: 0;
+  font-size: 18px;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* 집게 힘 UP: 카드 모서리에 붙은 스티커 */
+.game-card .pity-badge {
+  position: absolute;
+  top: -14px;
+  right: 16px;
+  font-size: 13px;
+  rotate: 4deg;
+  box-shadow: 0 2px 0 #f0d58f;
+}
+
+.game-card .game-buttons {
+  width: 100%;
+}
+.game-card .game-buttons .btn {
+  flex: 1;
+}
+
+/* 키보드 포커스 표시: 검은 기본 테두리 대신 부드러운 분홍 */
+#ui button:focus-visible {
+  outline: 3px solid rgba(244, 143, 180, 0.6);
+  outline-offset: 3px;
+}
+
+/* 게임 화면 '❓ 조작 방법' 버튼: 손짓을 하다 바로 찾도록 카메라 창 바로 위에 붙는다 */
 .howto-btn {
   font-family: var(--font);
-  font-size: 14px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.85);
-  border: 2px solid #fff;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-deep);
+  background: rgba(255, 250, 246, 0.96);
+  border: 2px solid #f8c9da;
   border-radius: 999px;
-  padding: 5px 14px;
+  padding: 7px 16px;
   cursor: pointer;
-  box-shadow: 0 3px 0 #ead9e6, 0 6px 14px rgba(160, 120, 160, 0.15);
-  backdrop-filter: blur(6px);
+  box-shadow: 0 3px 0 #f3c2d4, 0 8px 18px rgba(214, 150, 180, 0.28);
   transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.howto-btn:hover { transform: translateY(-2px); }
-.howto-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #ead9e6; }
+.howto-btn:hover { transform: translateY(-2px); background: #fff; }
+.howto-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #f3c2d4; }
+
+/* 위치: 카메라 창(.motion-dock, body 바로 아래)을 따라간다. 창이 없으면(V로 숨김·카메라 꺼짐) 같은 구석 */
+.howto-float {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+}
+@media (min-width: 900px) {
+  /* 카메라 창 높이 = 320 × 3/4 + 테두리 4 = 244px, 창 아래 여백 16px */
+  body:has(> .motion-dock) .howto-float {
+    bottom: 270px;
+  }
+  :root[data-cam-position='right'] .howto-float {
+    left: auto;
+    right: 16px;
+  }
+}
+/* 좁은 화면: 카메라 창은 왼쪽 위(나가기 아래, top 124px), 게임 패널은 아래 가운데 */
+@media (max-width: 899px) {
+  .howto-float {
+    top: 124px;
+    bottom: auto;
+    font-size: 14px;
+    padding: 6px 13px;
+  }
+  /* 카메라 창(160 × 3/4 + 4 = 124px) 바로 아래 */
+  body:has(> .motion-dock:not(.right)) .howto-float {
+    top: 256px;
+  }
+}
 
 /* 넓은 화면에서는 게임 패널을 오른쪽으로 옮겨 코인 투입구(동전 드롭 대상)를 가리지 않게 한다 */
 @media (min-width: 900px) {

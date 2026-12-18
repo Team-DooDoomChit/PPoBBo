@@ -69,7 +69,7 @@ export function GameScreen(ctx, { machineId, practice = false }) {
   const howToBtn = h(
     'button',
     {
-      class: 'howto-btn',
+      class: 'howto-btn howto-float',
       onClick: () => openHowToModal({ onPractice: practice ? null : () => router.go('game', { machineId, practice: true }) }),
     },
     '❓ 조작 방법',
@@ -175,16 +175,16 @@ export function GameScreen(ctx, { machineId, practice = false }) {
     'div',
     {},
     backBtn,
+    howToBtn, // 카메라 창 바로 위(카메라가 없으면 같은 구석)에 떠 있다
     practicePanel
-      ? h('div', { class: 'game-panel game-panel-practice' }, statusText, practicePanel.el, howToBtn)
+      ? h('div', { class: 'game-panel game-panel-practice' }, statusText, practicePanel.el)
       : h(
           'div',
-          { class: 'game-panel' },
+          { class: 'game-panel game-card' },
           timerText,
           pityBadge,
           statusText,
           h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
-          howToBtn,
         ),
   );
   render();

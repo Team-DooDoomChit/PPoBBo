@@ -39,19 +39,23 @@ export function openHowToModal({ onPractice } = {}) {
       ),
     ),
     h('p', { class: 'hint howto-tip' }, '손 하나만 카메라에 보여 주세요. 처음이라면 모션 연습으로 천천히 익혀 봐요'),
-    onPractice &&
-      h(
-        'button',
-        {
-          class: 'btn btn-ghost howto-practice',
-          onClick: () => {
-            modal.close();
-            onPractice();
+    h(
+      'div',
+      { class: 'howto-actions' },
+      onPractice &&
+        h(
+          'button',
+          {
+            class: 'btn btn-ghost howto-practice',
+            onClick: () => {
+              modal.close();
+              onPractice();
+            },
           },
-        },
-        '✋ 모션 연습 하러 가기',
-      ),
-    h('button', { class: 'btn btn-primary modal-action', onClick: () => modal.close() }, '알겠어요!'),
+          '✋ 모션 연습',
+        ),
+      h('button', { class: 'btn btn-primary modal-action', onClick: () => modal.close() }, '알겠어요!'),
+    ),
   );
   return modal;
 }
