@@ -18,7 +18,7 @@ export function MainScreen(ctx) {
     h(
       'div',
       { class: 'main-menu' },
-      h('h1', { class: 'title' }, 'PPoBBo'),
+      h('h1', { class: 'title' }, h('img', { class: 'title-logo', src: '/logo-text.webp', alt: 'PPoBBo', width: 900, height: 313, draggable: 'false' })),
       h('p', { class: 'subtitle' }, '손짓으로 즐기는 3D 인형뽑기 오락실'),
       h(
         'div',

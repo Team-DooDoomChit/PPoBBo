@@ -223,13 +223,13 @@ export function setupAccount(hud, auth) {
       h(
         'button',
         {
-          class: `hud-profile sync-${status}`,
+          class: `side-tab hud-profile sync-${status}`,
           title: `${user.name || '내 계정'} · ${s.label}`,
           'aria-label': `${user.name || '내 계정'} 계정 메뉴 (${s.label})`,
           onClick: openAccountModal,
         },
-        avatar(user),
-        h('span', { class: 'sync-dot', 'aria-hidden': 'true' }),
+        h('span', { class: 'side-tab-icon profile-icon' }, avatar(user), h('span', { class: 'sync-dot', 'aria-hidden': 'true' })),
+        h('span', { class: 'side-tab-label' }, `${user.name || '내 계정'} · ${s.label}`),
       ),
     );
   }
