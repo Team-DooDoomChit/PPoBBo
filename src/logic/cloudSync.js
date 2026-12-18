@@ -19,6 +19,8 @@ import { INITIAL_GOLD } from './wallet.js';
  * - 이 기기에서 처음 로그인했는데 게스트 기록과 계정 기록이 둘 다 있으면 사용자에게 고르게 한다.
  * - 합치기 규칙: 도감은 합치고, 나머지는 나중에 저장한 쪽이 이긴다 (기기 시계 기준).
  * - 로그아웃하면 계정 기록을 이 기기에서 지우고 게스트 기록으로 돌아간다.
+ *   단, 아직 올리지 못한 변경(오프라인 등)이 있으면 지우지 않고 계정 영역에 보관한다.
+ *   같은 계정으로 다시 로그인하면 그 기록으로 이어 하고 올린다 (#37: 기록이 날아가지 않게).
  *
  * 상태(onStatus): 'off'(게스트) | 'syncing' | 'saved' | 'offline' | 'error' | 'needs-merge'
  */
@@ -112,6 +114,7 @@ export function createCloudSync({
   isOnline = () => globalThis.navigator?.onLine !== false,
   onStatus = () => {},
   onNeedsMerge = () => {},
+  onGuestMoved = () => {},
 } = {}) {
   let uid = null;
   let pulled = false; // 이 계정의 클라우드 기록을 받은 적이 있는지 (= 계정 영역을 쓰는 중)
@@ -301,7 +304,12 @@ export function createCloudSync({
         return;
       }
       if (doc) adoptCloud(doc);
-      else adoptGuest(); // 처음 로그인한 계정: 이 기기의 게스트 기록이 계정 기록이 된다
+      else if (hasGuestData()) {
+        // 처음 로그인한 계정: 이 기기의 게스트 기록이 계정 기록이 된다
+        const guest = summarize(readGuest());
+        adoptGuest();
+        onGuestMoved({ guest });
+      } else adoptGuest();
     }
     applyRemote(doc ?? emptyDoc());
     startRealtime(gen);
@@ -388,7 +396,8 @@ export function createCloudSync({
 
     /**
      * 로그아웃: 남은 변경을 올려 보고(온라인일 때, 최대 flushTimeoutMs), 계정 기록을 이 기기에서 지운 뒤 게스트로.
-     * @returns {Promise<{ unsynced: boolean }>} 올리지 못하고 지운 변경이 있으면 true
+     * 올리지 못한 변경이 남았으면 지우지 않고 이 기기에 보관한다 (같은 계정으로 다시 로그인하면 올라간다).
+     * @returns {Promise<{ unsynced: boolean }>} 올리지 못해 이 기기에 보관한 변경이 있으면 true
      */
     async stop({ flushTimeoutMs = 3000 } = {}) {
       if (!uid) return { unsynced: false };
@@ -403,8 +412,11 @@ export function createCloudSync({
       clearTimers();
       unsubscribeRemote?.();
       unsubscribeRemote = null;
-      const s = scopeName();
-      for (const key of [...SYNC_KEYS, META_KEY]) scoped.remove(s, key);
+      // 못 올린 변경이 있으면 계정 영역을 남겨 둔다 (다시 로그인하면 이어서 올린다)
+      if (!unsynced) {
+        const s = scopeName();
+        for (const key of [...SYNC_KEYS, META_KEY]) scoped.remove(s, key);
+      }
       uid = null;
       pulled = false;
       pendingMerge = null;
@@ -423,8 +435,11 @@ export function createCloudSync({
       if (choice !== 'upload' && choice !== 'use-cloud') return { ok: false, reason: 'invalid-choice' };
       const { doc } = pendingMerge;
       pendingMerge = null;
-      if (choice === 'upload') adoptGuest();
-      else adoptCloud(doc);
+      if (choice === 'upload') {
+        const guest = summarize(readGuest());
+        adoptGuest();
+        onGuestMoved({ guest });
+      } else adoptCloud(doc);
       applyRemote(doc);
       startRealtime(generation);
       await flush();

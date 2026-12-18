@@ -60,6 +60,7 @@ let remote;
 let sync;
 let statuses;
 let merges;
+let moved;
 let t;
 
 beforeEach(() => {
@@ -70,6 +71,7 @@ beforeEach(() => {
   remote = createFakeRemote();
   statuses = [];
   merges = [];
+  moved = [];
   sync = createCloudSync({
     remote,
     debounceMs: 60_000, // 테스트에서는 flush()를 직접 부른다
@@ -77,6 +79,7 @@ beforeEach(() => {
     isOnline: () => remote.online,
     onStatus: (s) => statuses.push(s),
     onNeedsMerge: (p) => merges.push(p),
+    onGuestMoved: (p) => moved.push(p),
   });
 });
 
@@ -132,6 +135,37 @@ test('처음 로그인한 계정: 게스트 기록을 계정으로 옮기고 게
   assert.ok(remote.docs.get('alice').data.collection['hamster-hula']);
   assert.equal(scoped.has(null, 'wallet'), false, '게스트 기록은 계정으로 옮겨져 사라진다');
   assert.equal(sync.getStatus(), 'saved');
+  assert.deepEqual(moved, [{ guest: { gold: INITIAL_GOLD + 500, dolls: 1, streak: 0 } }], '옮겼다고 알린다');
+});
+
+test('게스트 기록이 없는 기기에서 처음 로그인하면 옮겼다고 알리지 않는다', async () => {
+  await sync.start('alice');
+  assert.equal(getScope(), 'u:alice');
+  assert.deepEqual(moved, []);
+});
+
+test('처음 로그인 직후 오프라인이라 못 올렸어도, 로그아웃·재로그인하면 이 기기 기록이 계정에 올라간다', async () => {
+  wallet.addGold(900);
+  collection.addDoll('hamster-hula');
+  const realUpdate = remote.update.bind(remote);
+  remote.update = async () => {
+    throw new Error('offline'); // 받기는 됐지만 올리기 직전에 끊김
+  };
+  await sync.start('alice');
+  remote.online = false;
+  remote.update = realUpdate;
+
+  assert.deepEqual(await sync.stop(), { unsynced: true });
+  assert.equal(getScope(), null);
+  assert.equal(scoped.has(null, 'wallet'), false, '게스트 쪽은 이미 비었지만');
+  assert.equal(scoped.read('u:alice', 'wallet').gold, INITIAL_GOLD + 900, '계정 영역에 보관돼 있다');
+
+  remote.online = true;
+  await sync.start('alice');
+  assert.equal(wallet.getGold(), INITIAL_GOLD + 900);
+  await sync.flush();
+  assert.equal(remote.docs.get('alice').data.wallet.gold, INITIAL_GOLD + 900);
+  assert.ok(remote.docs.get('alice').data.collection['hamster-hula']);
 });
 
 test('게스트 기록이 없으면 클라우드 기록을 받아 화면 갱신 이벤트를 낸다', async () => {
@@ -166,6 +200,7 @@ test("migrateGuestData('use-cloud'): 계정 기록을 쓰고 게스트 기록은
   await sync.start('alice');
 
   assert.deepEqual(await sync.migrateGuestData('use-cloud'), { ok: true });
+  assert.deepEqual(moved, [], '게스트 기록은 옮기지 않았다');
   assert.equal(wallet.getGold(), 7777);
   assert.equal(remote.docs.get('alice').data.wallet.gold, 7777);
 
@@ -184,6 +219,8 @@ test("migrateGuestData('upload'): 골드는 게스트 쪽, 도감은 합친다",
 
   t = 2_000;
   assert.deepEqual(await sync.migrateGuestData('upload'), { ok: true });
+  assert.equal(moved.length, 1, '이 기기 기록을 옮겼다고 알린다');
+  assert.equal(moved[0].guest.gold, INITIAL_GOLD + 100);
 
   assert.equal(wallet.getGold(), INITIAL_GOLD + 100);
   assert.deepEqual(Object.keys(collection.getCollection()).sort(), ['cat-scarf', 'hamster-hula']);
@@ -299,11 +336,20 @@ test('로그아웃: 남은 변경을 올리고 계정 기록을 이 기기에서
   assert.equal(sync.getStatus(), 'off');
 });
 
-test('오프라인에서 로그아웃하면 올리지 못한 변경이 있다고 알려준다', async () => {
+test('오프라인에서 로그아웃하면 올리지 못한 변경을 지우지 않고 보관한다', async () => {
   await sync.start('alice');
   remote.online = false;
   wallet.addGold(50);
   assert.deepEqual(await sync.stop(), { unsynced: true });
+  assert.equal(getScope(), null);
+  assert.equal(wallet.getGold(), INITIAL_GOLD, '게스트로 돌아간다');
+  assert.equal(scoped.read('u:alice', 'wallet').gold, INITIAL_GOLD + 50, '계정 기록은 이 기기에 남아 있다');
+
+  // 같은 계정으로 다시 로그인하면 이어서 올린다
+  remote.online = true;
+  await sync.start('alice');
+  assert.equal(wallet.getGold(), INITIAL_GOLD + 50);
+  assert.equal(remote.docs.get('alice').data.wallet.gold, INITIAL_GOLD + 50);
 });
 
 test('다시 로그인하면 클라우드 기록으로 이어 한다 (다른 브라우저)', async () => {
