@@ -1,46 +1,178 @@
 import { eventBus } from '../core/EventBus.js';
+import { readGuestSummary } from '../logic/cloudSync.js';
 import { h } from './dom.js';
-import { openModal } from './modal.js';
+import { openModal, setScreenBlocked } from './modal.js';
 import { toast } from './toast.js';
-import { signInFailText, syncStatusText, summaryLines, savedAtText, guestMovedText, signOutText } from './accountText.js';
+import {
+  signInFailText,
+  syncStatusText,
+  summaryLines,
+  savedAtText,
+  guestMovedText,
+  signOutText,
+  gateView,
+  isSettledStatus,
+} from './accountText.js';
+
+// 저장된 로그인 확인·첫 기록 받기가 너무 오래 걸리면 (SDK 로드 실패, 느린 네트워크) 기다리지 않고 넘어간다
+const READY_TIMEOUT_MS = 8000;
+const LOADING_TIMEOUT_MS = 10000;
 
 /**
- * 구글 로그인 UI (#37). 로직은 auth(#38)가 맡고, 여기서는 버튼·모달·안내만 한다.
+ * 구글 로그인 UI (#37). 로직은 auth(#38)가 맡고, 여기서는 화면·안내만 한다.
  *
- * - 게스트가 기본: auth.enabled가 false면(Firebase 설정 없음) 아무것도 그리지 않는다.
- * - 로그아웃 상태: HUD에 '로그인' 버튼
- * - 로그인 상태: 프로필 버튼(사진·첫 글자) + 동기화 점. 누르면 계정 창(상태·로그아웃)
- * - 처음 로그인: 이 기기 기록이 계정으로 옮겨졌다고 알려 준다 (auth:guest-moved)
- * - 이 기기·계정 모두 기록이 있으면: 어느 쪽으로 이어 할지 고르는 창 (auth:needs-merge)
+ * 로그인 필수: 로그인하기 전에는 게임 위를 로그인 화면이 덮는다.
+ * - 이 기기에 있던 기록(예전 게스트 기록)은 처음 로그인할 때 계정으로 옮겨진다 (auth:guest-moved 안내)
+ * - 이 기기·계정 기록이 둘 다 있으면 로그인 화면에서 어느 쪽으로 이어 할지 고른다 (고르기 전에는 닫을 수 없음)
+ * - 로그인 후 첫 기록 받기가 끝나면 화면이 걷히고 'auth:play-ready'를 낸다 (출석체크 창은 그 뒤에)
+ * - 로그인 상태: HUD에 프로필 버튼(사진·첫 글자) + 동기화 점. 누르면 계정 창(상태·로그아웃)
+ * - auth.enabled가 false면(Firebase 설정 없음: 로컬 개발·테스트) 로그인 화면 없이 지금처럼 게스트로 플레이
  */
 export function setupAccount(hud, auth) {
   if (!auth?.enabled) return null;
 
   let user = auth.getUser();
   let status = auth.getSyncStatus();
-  let pendingMerge = null; // auth:needs-merge payload (고르기 전까지 보관)
+  let authReady = auth.isReady();
+  let settled = false; // 이번 로그인에서 첫 기록 받기가 끝났는지
+  let pendingMerge = null; // auth:needs-merge payload
   let signingIn = false;
-  let welcomeOnLogin = false; // 이번 접속에서 버튼으로 로그인했을 때만 환영 인사
+  let welcome = false; // 이번 접속에서 버튼으로 로그인했을 때만 환영 인사
+  let choosing = false;
+  let view = null;
+  let loadingTimer = null;
 
   const slot = h('div', { class: 'hud-account' });
   hud.actions.append(slot);
+  const gate = h('div', { class: 'login-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': '로그인' });
+  document.getElementById('ui').append(gate);
 
-  // ---------- HUD 버튼 ----------
+  // ---------- 상태 → 화면 ----------
+
+  function update() {
+    if (user && !settled && isSettledStatus(status)) settled = true;
+    const next = gateView({ enabled: true, authReady, user, status, settled });
+
+    clearTimeout(loadingTimer);
+    if (next === 'loading') {
+      loadingTimer = setTimeout(() => {
+        settled = true; // 받기가 늦어도 이 기기 기록으로 먼저 플레이 (받기는 뒤에서 계속)
+        update();
+      }, LOADING_TIMEOUT_MS);
+    }
+
+    const changed = next !== view;
+    const wasHidden = view === 'hidden';
+    view = next;
+    renderHud();
+    if (changed || next === 'login') renderGate();
+    gate.hidden = next === 'hidden';
+    setScreenBlocked(next !== 'hidden');
+    if (next === 'hidden' && changed && !wasHidden) eventBus.emit('auth:play-ready', { user: auth.getUser() });
+  }
+
+  // ---------- 로그인 화면 ----------
 
   async function signIn() {
     if (signingIn) return;
     signingIn = true;
-    welcomeOnLogin = true;
-    render();
+    welcome = true;
+    update();
     const result = await auth.signInWithGoogle();
     signingIn = false;
     if (!result.ok) {
-      welcomeOnLogin = false;
+      welcome = false;
       const { text, type } = signInFailText(result.reason);
       if (text) toast(text, { type, duration: 3200 });
     }
-    render();
+    update();
   }
+
+  const panel = (...children) => h('div', { class: 'login-panel' }, h('div', { class: 'login-logo' }, '🧸', h('span', {}, 'PPoBBo')), ...children);
+  const spinner = (text) => h('div', { class: 'login-wait' }, h('span', { class: 'login-spinner', 'aria-hidden': 'true' }), text);
+
+  function renderGate() {
+    if (view === 'hidden') return gate.replaceChildren();
+    if (view === 'checking') return gate.replaceChildren(panel(spinner('로그인 확인 중…')));
+    if (view === 'loading') return gate.replaceChildren(panel(spinner('계정 기록 불러오는 중…')));
+    if (view === 'merge') return gate.replaceChildren(panel(mergeChoice()));
+
+    const guest = readGuestSummary();
+    gate.replaceChildren(
+      panel(
+        h('p', { class: 'login-lead' }, '로그인하고 인형뽑기를 시작해요!'),
+        h('p', { class: 'login-sub' }, '골드·도감·출석 기록이 계정에 저장돼서 어느 기기에서든 이어 할 수 있어요.'),
+        h(
+          'button',
+          { class: 'btn btn-primary btn-lg login-google', disabled: signingIn, onClick: signIn },
+          h('span', { class: 'g-mark', 'aria-hidden': 'true' }, 'G'),
+          signingIn ? ' 로그인 중…' : ' Google로 로그인',
+        ),
+        guest &&
+          h(
+            'div',
+            { class: 'login-guest' },
+            h('strong', {}, '💻 이 기기에 있던 기록도 그대로 가져가요'),
+            h('span', {}, summaryLines(guest).join(' · ')),
+          ),
+      ),
+    );
+    if (!signingIn) queueMicrotask(() => gate.querySelector('.login-google')?.focus());
+  }
+
+  function mergeChoice() {
+    const { guest, cloud } = pendingMerge ?? { guest: {}, cloud: {} };
+    const card = (title, summary, extra) =>
+      h(
+        'div',
+        { class: 'merge-card' },
+        h('div', { class: 'merge-card-title' }, title),
+        summaryLines(summary).map((line) => h('div', { class: 'merge-line' }, line)),
+        extra && h('div', { class: 'merge-saved' }, extra),
+      );
+    const savedAt = savedAtText(cloud.savedAt);
+    const upload = h(
+      'button',
+      { class: 'btn btn-primary merge-btn', disabled: choosing, onClick: () => choose('upload') },
+      '💻 → ☁️ 이 기기 기록을 계정으로 옮기기',
+      h('small', {}, '골드·출석은 이 기기 기록으로, 도감은 둘을 합쳐요'),
+    );
+    const useCloud = h(
+      'button',
+      { class: 'btn merge-btn', disabled: choosing, onClick: () => choose('use-cloud') },
+      '☁️ 계정에 있던 기록으로 이어 하기',
+      h('small', {}, '이 기기 기록은 지우지 않고 이 기기에 보관해요'),
+    );
+    queueMicrotask(() => upload.focus());
+    return h(
+      'div',
+      { class: 'merge-choice' },
+      h('p', { class: 'merge-lead' }, '이 기기에도, 계정에도 플레이 기록이 있어요.', h('br'), '어느 기록으로 이어 할까요?'),
+      h('div', { class: 'merge-cards' }, card('💻 이 기기', guest), card('☁️ 계정', cloud, savedAt && `마지막 저장 ${savedAt}`)),
+      upload,
+      useCloud,
+    );
+  }
+
+  async function choose(choice) {
+    if (choosing) return;
+    choosing = true;
+    renderGate();
+    const result = await auth.migrateGuestData(choice);
+    choosing = false;
+    if (!result.ok) {
+      toast('기록을 고르지 못했어요. 다시 시도해 주세요', { type: 'warn' });
+      renderGate();
+      return;
+    }
+    pendingMerge = null;
+    settled = true;
+    status = auth.getSyncStatus();
+    update();
+    if (choice === 'use-cloud') toast('☁️ 계정에 있던 기록으로 이어 해요', { type: 'good', duration: 2600 });
+  }
+
+  // ---------- HUD 프로필 ----------
 
   function avatar(u, size = '') {
     const initial = (u.name || '?').trim().charAt(0).toUpperCase() || '?';
@@ -51,37 +183,21 @@ export function setupAccount(hud, auth) {
     return h('span', { class: `avatar ${size}` }, img);
   }
 
-  function render() {
+  function renderHud() {
     slot.replaceChildren();
-    if (!user) {
-      slot.append(
-        h(
-          'button',
-          {
-            class: 'hud-btn hud-login',
-            title: 'Google로 로그인하고 기록을 계정에 저장하기',
-            'aria-label': 'Google로 로그인',
-            disabled: signingIn,
-            onClick: signIn,
-          },
-          h('span', { class: 'g-mark', 'aria-hidden': 'true' }, 'G'),
-          h('span', { class: 'hud-btn-text' }, signingIn ? ' 로그인 중…' : ' Google로 로그인'),
-        ),
-      );
-      return;
-    }
-    const s = syncStatusText(pendingMerge ? 'needs-merge' : status);
+    if (!user) return;
+    const s = syncStatusText(status);
     slot.append(
       h(
         'button',
         {
-          class: `hud-profile sync-${pendingMerge ? 'needs-merge' : status}`,
+          class: `hud-profile sync-${status}`,
           title: `${user.name || '내 계정'} · ${s.label}`,
           'aria-label': `${user.name || '내 계정'} 계정 메뉴 (${s.label})`,
-          onClick: () => (pendingMerge ? openMergeModal() : openAccountModal()),
+          onClick: openAccountModal,
         },
         avatar(user),
-        h('span', { class: 'sync-dot', 'aria-hidden': 'true' }, pendingMerge ? '!' : ''),
+        h('span', { class: 'sync-dot', 'aria-hidden': 'true' }),
       ),
     );
   }
@@ -104,79 +220,9 @@ export function setupAccount(hud, auth) {
 
     modal.body.append(
       h('div', { class: 'account-head' }, avatar(user, 'avatar-lg'), h('div', { class: 'account-name' }, user.name || '내 계정')),
-      h(
-        'div',
-        { class: `account-sync sync-${status}` },
-        h('strong', {}, `${s.icon} ${s.label}`),
-        h('span', {}, s.hint),
-      ),
+      h('div', { class: `account-sync sync-${status}` }, h('strong', {}, `${s.icon} ${s.label}`), h('span', {}, s.hint)),
       h('p', { class: 'account-note' }, '골드·도감·출석 기록이 계정에 저장돼서 다른 기기에서도 이어 할 수 있어요.'),
       logoutBtn,
-    );
-  }
-
-  // ---------- 기록 고르기 창 ----------
-
-  function openMergeModal() {
-    if (!pendingMerge) return;
-    const { guest, cloud } = pendingMerge;
-    let chosen = false;
-    const modal = openModal({
-      title: '☁️ 기록 옮기기',
-      className: 'modal-merge',
-      onClose: () => {
-        if (!chosen && pendingMerge) toast('지금은 이 기기 기록으로 플레이해요. 오른쪽 위 프로필에서 다시 고를 수 있어요', { duration: 3600 });
-      },
-    });
-
-    const card = (title, summary, extra) =>
-      h(
-        'div',
-        { class: 'merge-card' },
-        h('div', { class: 'merge-card-title' }, title),
-        summaryLines(summary).map((line) => h('div', { class: 'merge-line' }, line)),
-        extra && h('div', { class: 'merge-saved' }, extra),
-      );
-
-    const savedAt = savedAtText(cloud.savedAt);
-    const upload = h(
-      'button',
-      { class: 'btn btn-primary modal-action merge-btn', onClick: () => choose('upload') },
-      '💻 → ☁️ 이 기기 기록을 계정으로 옮기기',
-      h('small', {}, '골드·출석은 이 기기 기록으로, 도감은 둘을 합쳐요'),
-    );
-    const useCloud = h(
-      'button',
-      { class: 'btn merge-btn', onClick: () => choose('use-cloud') },
-      '☁️ 계정에 있던 기록으로 이어 하기',
-      h('small', {}, '이 기기 기록은 지우지 않고 보관해요 (로그아웃하면 다시 보여요)'),
-    );
-
-    async function choose(choice) {
-      upload.disabled = useCloud.disabled = true;
-      const result = await auth.migrateGuestData(choice);
-      if (!result.ok) {
-        upload.disabled = useCloud.disabled = false;
-        toast('기록을 고르지 못했어요. 다시 시도해 주세요', { type: 'warn' });
-        return;
-      }
-      chosen = true;
-      pendingMerge = null;
-      render();
-      modal.close();
-      if (choice === 'use-cloud') toast('☁️ 계정에 있던 기록으로 이어 해요', { type: 'good', duration: 2600 });
-    }
-
-    modal.body.append(
-      h('p', { class: 'merge-lead' }, '이 기기에도, 계정에도 플레이 기록이 있어요.', h('br'), '어느 기록으로 이어 할까요?'),
-      h(
-        'div',
-        { class: 'merge-cards' },
-        card('💻 이 기기', guest),
-        card('☁️ 계정', cloud, savedAt && `마지막 저장 ${savedAt}`),
-      ),
-      upload,
-      useCloud,
     );
   }
 
@@ -185,30 +231,43 @@ export function setupAccount(hud, auth) {
   eventBus.on('auth:changed', ({ user: next }) => {
     const wasGuest = !user;
     user = next;
-    if (!next) pendingMerge = null;
+    settled = false;
+    pendingMerge = null;
     status = auth.getSyncStatus();
-    render();
-    if (next && wasGuest && welcomeOnLogin) {
-      welcomeOnLogin = false;
-      toast(`${next.name || '반가워요'}${next.name ? '님, 반가워요!' : '!'} 이제 기록이 계정에 저장돼요`, { type: 'good', duration: 2600 });
+    update();
+    if (next && wasGuest && welcome) {
+      welcome = false;
+      toast(`${next.name ? `${next.name}님, ` : ''}반가워요! 기록이 계정에 저장돼요`, { type: 'good', duration: 2600 });
     }
   });
 
   eventBus.on('sync:status', ({ status: next }) => {
     status = next;
-    render();
+    update();
   });
 
   eventBus.on('auth:needs-merge', (payload) => {
     pendingMerge = payload;
-    render();
-    openMergeModal();
+    status = 'needs-merge';
+    update();
+    renderGate(); // 요약이 바뀌었을 수 있다
   });
 
   eventBus.on('auth:guest-moved', ({ guest }) => {
     toast(guestMovedText(guest), { type: 'good', duration: 3400 });
   });
 
-  render();
-  return { el: slot };
+  // 이 브라우저에 남은 로그인 확인 (Firebase SDK를 못 불러오면 잠시 뒤 로그인 화면으로)
+  const markReady = () => {
+    if (authReady) return;
+    authReady = true;
+    user = auth.getUser();
+    status = auth.getSyncStatus();
+    update();
+  };
+  auth.whenReady().then(markReady);
+  setTimeout(markReady, READY_TIMEOUT_MS);
+
+  update();
+  return { el: slot, gate };
 }

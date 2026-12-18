@@ -35,3 +35,14 @@ test('가짜 백엔드로 만든 auth는 로그인 기능이 켜진다', () => {
   assert.equal(api.enabled, true);
   api._sync.dispose();
 });
+
+test('저장된 로그인 상태를 처음 확인하면 isReady가 true가 된다 (로그인 화면을 띄울지 정할 때)', async () => {
+  const api = createAuth(createFakeBackend({ storage: memoryStorage(), delayMs: 0 }));
+  assert.equal(api.isReady(), false);
+  await api.whenReady();
+  assert.equal(api.isReady(), true);
+  assert.equal(api.getUser(), null);
+  api._sync.dispose();
+  const off = createAuth();
+  assert.equal(off.isReady(), true, '로그인 기능이 꺼져 있으면 바로 준비됨');
+});

@@ -160,7 +160,7 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 
 ## 4. 구글 로그인·클라우드 저장: `auth` (`src/integration/auth.js`, #38)
 
-**게스트 플레이가 기본입니다.** 로그인하지 않으면 지금처럼 이 기기(LocalStorage)에만 저장하고, 로그인하면 같은 기록(골드·출석·야간 근무·도감)을 Firestore `users/{uid}`에 올려 다른 기기에서도 이어 합니다. 게임 로직·`gameApi`는 그대로이고, UI(#37)는 아래 객체만 호출합니다.
+**로그인 필수입니다 (#37).** Firebase 설정이 있으면 로그인하기 전에는 로그인 화면이 게임을 덮고, 로그인하면 기록(골드·출석·야간 근무·도감)을 Firestore `users/{uid}`에 올려 다른 기기에서도 이어 합니다. 로그인 전 이 기기에 있던 기록(예전 게스트 기록)은 처음 로그인할 때 계정으로 옮깁니다. Firebase 설정이 없으면(로컬 개발·테스트) 로그인 화면 없이 예전처럼 이 기기(LocalStorage)에만 저장하며 플레이합니다. 게임 로직·`gameApi`는 그대로이고, UI(#37)는 아래 객체만 호출합니다.
 
 ```js
 import { auth } from './integration/auth.js';
@@ -171,6 +171,7 @@ auth.signInWithGoogle();        // Promise<{ ok: true, redirect? } | { ok: false
 auth.signOut();                 // Promise<{ ok: true, unsynced }>
 auth.migrateGuestData(choice);  // 'upload' | 'use-cloud' → Promise<{ ok: true } | { ok: false, reason }>
 auth.getSyncStatus();           // 아래 sync:status 값
+auth.isReady();                 // 이 브라우저에 남은 로그인 상태를 처음 확인했는지 (whenReady(): Promise)
 ```
 
 | 이벤트 | payload | 용도 |
@@ -178,6 +179,7 @@ auth.getSyncStatus();           // 아래 sync:status 값
 | `auth:changed` | `{ user }` (`null`이면 로그아웃) | HUD 로그인 버튼 ↔ 프로필 |
 | `auth:needs-merge` | `{ guest, cloud }` 각각 `{ gold, dolls, streak }`, `cloud.savedAt`(ms) | "이 기기의 기록을 계정으로 옮길까요?" 모달 → `migrateGuestData` |
 | `auth:guest-moved` | `{ guest }` (`{ gold, dolls, streak }`) | 이 기기 기록을 계정으로 옮겼다는 안내 (처음 로그인 또는 `upload` 선택) |
+| `auth:play-ready` | `{ user }` | 로그인 화면이 걷혀 플레이 시작 (로그인 + 첫 기록 받기 끝). 출석체크 창은 이 뒤에 띄움 |
 | `sync:status` | `{ status }` | `off`(게스트) · `syncing`(저장 중) · `saved`(저장됨) · `offline` · `error` · `needs-merge`(고르기 대기) |
 
 - 로그인 직후 받아 온 기록은 `gold:changed`, `collection:changed`로 화면에 반영됩니다. 따로 새로고침할 필요 없습니다.

@@ -102,8 +102,9 @@ async function start() {
   sceneManager.onUpdate((dt) => !isModalOpen() && activeGame?.update(dt));
 
   router.go('main');
-  setupModals(hud);
-  setupAccount(hud, auth); // 구글 로그인 버튼·기록 옮기기 (#37). Firebase 설정이 없으면 표시하지 않는다
+  setupModals(hud, { loginRequired: auth.enabled });
+  // 구글 로그인 필수 (#37): 로그인 화면·기록 옮기기·프로필. Firebase 설정이 없으면(로컬 개발) 게스트로 플레이
+  setupAccount(hud, auth);
   // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
   const motion = setupMotion();
   router.ctx.motion = motion; // 모션 연습(#85)에서 인식 상태(getMeter)를 읽는다

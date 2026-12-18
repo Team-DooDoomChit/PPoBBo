@@ -103,6 +103,12 @@ export function summarize(data = {}, updatedAt = null) {
   return summary;
 }
 
+/** 이 기기(게스트 영역)에 남은 기록 요약. 없으면 null (로그인 화면 안내용) */
+export function readGuestSummary() {
+  if (!SYNC_KEYS.some((k) => scoped.has(null, k))) return null;
+  return summarize(Object.fromEntries(SYNC_KEYS.map((k) => [k, scoped.read(null, k)]).filter(([, v]) => v !== undefined)));
+}
+
 // ---------- 동기화 엔진 ----------
 
 const DEFAULT_RETRY_MS = [2000, 5000, 15000, 60000];

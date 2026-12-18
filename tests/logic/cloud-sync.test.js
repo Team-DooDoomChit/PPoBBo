@@ -9,7 +9,7 @@ import { collection } from '../../src/logic/collection.js';
 import { pity } from '../../src/logic/pity.js';
 import { shards } from '../../src/logic/shards.js';
 import { settings } from '../../src/logic/settings.js';
-import { createCloudSync, mergeCollection, mergeKey, normalizeDoc } from '../../src/logic/cloudSync.js';
+import { createCloudSync, mergeCollection, mergeKey, normalizeDoc, readGuestSummary } from '../../src/logic/cloudSync.js';
 
 /** Firestore 대신 쓰는 가짜 백엔드. online=false면 모든 요청이 실패한다. */
 function createFakeRemote() {
@@ -136,6 +136,15 @@ test('처음 로그인한 계정: 게스트 기록을 계정으로 옮기고 게
   assert.equal(scoped.has(null, 'wallet'), false, '게스트 기록은 계정으로 옮겨져 사라진다');
   assert.equal(sync.getStatus(), 'saved');
   assert.deepEqual(moved, [{ guest: { gold: INITIAL_GOLD + 500, dolls: 1, streak: 0 } }], '옮겼다고 알린다');
+});
+
+test('로그인 화면 안내용: 이 기기(게스트)에 남은 기록 요약', async () => {
+  assert.equal(readGuestSummary(), null);
+  wallet.addGold(10);
+  collection.addDoll('hamster-hula');
+  assert.deepEqual(readGuestSummary(), { gold: INITIAL_GOLD + 10, dolls: 1, streak: 0 });
+  await sync.start('alice');
+  assert.equal(readGuestSummary(), null, '계정으로 옮기면 비어 있다');
 });
 
 test('게스트 기록이 없는 기기에서 처음 로그인하면 옮겼다고 알리지 않는다', async () => {

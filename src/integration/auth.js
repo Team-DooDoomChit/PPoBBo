@@ -16,6 +16,7 @@ import { createFakeBackend } from './fakeAuth.js';
  *   auth.signOut()                  // Promise<{ ok: true, unsynced }>  unsynced: 못 올린 변경을 이 기기에 보관함
  *   auth.migrateGuestData(choice)   // 'upload' | 'use-cloud' → Promise<{ ok } | { ok: false, reason }>
  *   auth.getSyncStatus()            // 'off' | 'syncing' | 'saved' | 'offline' | 'error' | 'needs-merge'
+ *   auth.isReady() / whenReady()    // 저장된 로그인 상태를 처음 확인했는지 (로그인 화면을 띄울지 정할 때)
  *
  * 이벤트
  *   auth:changed      { user }           로그인·로그아웃
@@ -29,6 +30,9 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
   const enabled = Boolean(provider && remote);
   let user = null;
   let signingIn = null;
+  let ready = !enabled;
+  let markReady;
+  const readyPromise = enabled ? new Promise((r) => (markReady = r)) : Promise.resolve();
 
   const sync = enabled
     ? createCloudSync({
@@ -99,11 +103,23 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
 
     getSyncStatus: () => (sync ? sync.getStatus() : 'off'),
 
+    /** 처음 로그인 상태(이 브라우저에 남은 로그인)를 확인했는지 */
+    isReady: () => ready,
+    whenReady: () => readyPromise,
+
     /** 테스트용 */
     _sync: sync,
   };
 
-  if (enabled) provider.onChange((next) => enqueue(() => handleChange(next)));
+  if (enabled) {
+    provider.onChange((next) =>
+      enqueue(() => handleChange(next)).finally(() => {
+        if (ready) return;
+        ready = true;
+        markReady();
+      }),
+    );
+  }
 
   return api;
 }
