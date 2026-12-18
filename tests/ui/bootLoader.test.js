@@ -95,3 +95,31 @@ test('nextFrame: 프레임이 오지 않는 환경(숨은 탭 등)에서도 잠�
   await nextFrame(20);
   assert.ok(Date.now() - started < 1000);
 });
+
+test('showPanel: 로딩이 끝나면 막대 자리에 로그인 안내를 넣고, null이면 막대로 돌아간다 (#37)', () => {
+  const panel = { children: [], replaceChildren(...c) { this.children = c; } };
+  const attrs = {};
+  const classes = new Set();
+  const root = {
+    querySelector: (sel) => (sel === '.boot-panel' ? panel : null),
+    setAttribute: (k, v) => (attrs[k] = v),
+    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
+    addEventListener() {},
+    remove() {},
+  };
+  const boot = createBootLoader(root);
+  const content = { tag: 'login' };
+  assert.equal(boot.showPanel(content), true);
+  assert.deepEqual(panel.children, [content]);
+  assert.ok(classes.has('boot-login'));
+  assert.equal(attrs.role, 'dialog');
+
+  assert.equal(boot.showPanel(null), true);
+  assert.deepEqual(panel.children, []);
+  assert.ok(!classes.has('boot-login'));
+  assert.equal(attrs.role, 'progressbar');
+
+  boot.done();
+  assert.equal(boot.showPanel(content), false, '셔터가 올라간 뒤에는 쓰지 않는다');
+  assert.equal(createBootLoader(null).showPanel(content), false, '#boot가 없으면 false');
+});

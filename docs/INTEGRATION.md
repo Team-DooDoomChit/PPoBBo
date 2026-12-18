@@ -160,7 +160,7 @@ UI는 이 객체만 호출합니다. 현재는 **메모리 Mock**이며, 게임 
 
 ## 4. 구글 로그인·클라우드 저장: `auth` (`src/integration/auth.js`, #38)
 
-**게스트 플레이가 기본입니다.** 로그인하지 않으면 지금처럼 이 기기(LocalStorage)에만 저장하고, 로그인하면 같은 기록(골드·출석·야간 근무·도감)을 Firestore `users/{uid}`에 올려 다른 기기에서도 이어 합니다. 게임 로직·`gameApi`는 그대로이고, UI(#37)는 아래 객체만 호출합니다.
+**로그인 필수입니다 (#37).** Firebase 설정이 있으면 로그인하기 전에는 로그인 화면이 게임을 덮고, 로그인하면 기록(골드·출석·야간 근무·도감)을 Firestore `users/{uid}`에 올려 다른 기기에서도 이어 합니다. 로그인 전 이 기기에 있던 기록(예전 게스트 기록)은 처음 로그인할 때 계정으로 옮깁니다. Firebase 설정이 없으면(로컬 개발·테스트) 로그인 화면 없이 예전처럼 이 기기(LocalStorage)에만 저장하며 플레이합니다. 게임 로직·`gameApi`는 그대로이고, UI(#37)는 아래 객체만 호출합니다.
 
 ```js
 import { auth } from './integration/auth.js';
@@ -171,18 +171,25 @@ auth.signInWithGoogle();        // Promise<{ ok: true, redirect? } | { ok: false
 auth.signOut();                 // Promise<{ ok: true, unsynced }>
 auth.migrateGuestData(choice);  // 'upload' | 'use-cloud' → Promise<{ ok: true } | { ok: false, reason }>
 auth.getSyncStatus();           // 아래 sync:status 값
+auth.isReady();                 // 이 브라우저에 남은 로그인 상태를 처음 확인했는지 (whenReady(): Promise)
+auth.isPulled();                // 계정 기록을 받았는지 (false면 아직 게스트 영역)
+auth.getPendingMerge();         // 고르기 대기 중이면 { guest, cloud } (needs-merge 이벤트를 놓친 화면용)
+auth.retrySync();               // 기록 받기·올리기 지금 다시 시도
+auth.takeGuestMoved();          // 놓친 auth:guest-moved payload를 한 번 꺼냄
 ```
 
 | 이벤트 | payload | 용도 |
 | --- | --- | --- |
 | `auth:changed` | `{ user }` (`null`이면 로그아웃) | HUD 로그인 버튼 ↔ 프로필 |
 | `auth:needs-merge` | `{ guest, cloud }` 각각 `{ gold, dolls, streak }`, `cloud.savedAt`(ms) | "이 기기의 기록을 계정으로 옮길까요?" 모달 → `migrateGuestData` |
+| `auth:guest-moved` | `{ guest }` (`{ gold, dolls, streak }`) | 이 기기 기록을 계정으로 옮겼다는 안내 (처음 로그인 또는 `upload` 선택) |
+| `auth:play-ready` | `{ user }` | 로그인 화면이 걷혀 플레이 시작 (로그인 + 계정 기록을 실제로 받은 뒤. 오래 걸리면 화면을 걷지 않고 다시 시도 안내). 출석체크 창은 이 뒤에 띄움 |
 | `sync:status` | `{ status }` | `off`(게스트) · `syncing`(저장 중) · `saved`(저장됨) · `offline` · `error` · `needs-merge`(고르기 대기) |
 
 - 로그인 직후 받아 온 기록은 `gold:changed`, `collection:changed`로 화면에 반영됩니다. 따로 새로고침할 필요 없습니다.
 - `signInWithGoogle()` 실패 `reason`: `cancelled`(창 닫음) · `network` · `unauthorized-domain`(허용 도메인 미등록) · `too-many-requests` · `unavailable`(SDK 로드 실패) · `disabled`(설정 없음) · `unknown`
 - 팝업이 막히면 자동으로 리다이렉트 로그인으로 넘어가고 `{ ok: true, redirect: true }`를 돌려줍니다 (페이지가 이동함).
-- `signOut()`의 `unsynced: true`는 오프라인이라 마지막 변경을 올리지 못하고 지웠다는 뜻입니다 (안내 문구용).
+- `signOut()`의 `unsynced: true`는 오프라인 등으로 마지막 변경을 올리지 못했다는 뜻입니다. 이 변경은 지우지 않고 이 기기에 보관했다가 같은 계정으로 다시 로그인하면 올립니다 (안내 문구용).
 
 ### 기록 규칙
 
@@ -194,7 +201,7 @@ auth.getSyncStatus();           // 아래 sync:status 값
 | 로그인 중 저장 | 로컬에 바로 저장, 바뀐 키를 1.5초 모아서 올림 |
 | 오프라인 | 로컬에만 저장(`offline`), 다시 연결되면 올림. 로그인 직후 기록을 못 받았으면 받을 때까지 게스트로 플레이 |
 | 두 기기에서 동시에 | 키마다 나중에 저장한 쪽 우선 (기기 시계 기준), 도감은 합치기 (개수는 그 인형을 마지막으로 얻은 쪽, 같으면 나중에 저장한 쪽 → 다른 기기에서 분해한 인형이 되살아나지 않음). 다른 기기의 저장은 실시간으로 반영 |
-| 로그아웃 | 남은 변경을 올려 보고, 계정 기록을 이 기기에서 지운 뒤 게스트 기록으로 |
+| 로그아웃 | 남은 변경을 올려 보고, 계정 기록을 이 기기에서 지운 뒤 게스트 기록으로. 못 올린 변경이 있으면 지우지 않고 보관 → 같은 계정으로 다시 로그인하면 이어서 올림 (#37) |
 | 올리는 기록 | 골드(`wallet`)·출석(`attendance`)·야간 근무(`nightShift`)·도감(`collection`)·천장(`pity`)·조각(`shards`) |
 | 기기 설정 (`settings`) | 계정이 아니라 기기에 저장 (로그인·로그아웃해도 음량·조작 손 등이 그대로, 클라우드에 올리지 않음) |
 
@@ -206,6 +213,8 @@ auth.getSyncStatus();           // 아래 sync:status 값
 4. 보안 규칙 배포: `npx firebase-tools deploy --only firestore:rules` (`firestore.rules`: 본인 `uid` 문서만 읽기/쓰기)
 
 설정이 없으면 `auth.enabled === false`이고 Firebase SDK도 불러오지 않습니다. 로컬 개발·테스트는 그대로 게스트로 동작합니다.
+
+**Firebase 없이 로그인 화면 확인 (개발 서버 전용)**: 주소 뒤에 `?auth=fake`를 붙이면 가짜 계정(브라우저 LocalStorage를 클라우드처럼 사용)으로 로그인 버튼·기록 옮기기 모달·동기화 표시를 확인할 수 있습니다. 배포 빌드에는 포함되지 않습니다.
 
 > **한계**: 골드·출석 계산이 브라우저에서 일어나므로 본인 기록 조작은 완전히 막지 못합니다. 필요하면 이후 Cloud Functions로 검증을 옮깁니다.
 

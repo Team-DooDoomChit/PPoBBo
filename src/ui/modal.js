@@ -3,8 +3,15 @@ import { eventBus } from '../core/EventBus.js';
 
 let current = null;
 
-/** 모달이 열려 있는지 (열려 있으면 뒤 화면의 게임 입력을 막는다) */
-export const isModalOpen = () => current !== null;
+let screenBlocked = false;
+
+/** 모달(또는 로그인 화면)이 열려 있는지 (열려 있으면 뒤 화면의 게임 입력을 막는다) */
+export const isModalOpen = () => current !== null || screenBlocked;
+
+/** 모달이 아닌 전체 화면 덮개(로그인 화면 #37)가 떠 있는 동안 게임 입력을 막는다 */
+export function setScreenBlocked(on) {
+  screenBlocked = Boolean(on);
+}
 
 /**
  * 공용 모달. 한 번에 하나만 열리며, 새로 열면 이전 모달은 닫힌다.

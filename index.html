@@ -4,9 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PPoBBo - 3D 인형뽑기 오락실</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧸</text></svg>" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/logo.webp" as="image" type="image/webp" />
     <!-- 첫 로딩 화면: JS·CSS 묶음을 받기 전부터 보이도록 여기에 바로 둔다 (진행은 src/ui/bootLoader.js) -->
     <style>
       .boot {
@@ -41,7 +44,7 @@
         gap: 14px;
         transition: transform 0.35s ease, opacity 0.35s ease;
       }
-      /* 다 되면: 곰돌이가 콩 뛰며 사라지고, 셔터가 위로 쭉 올라간다 */
+      /* 다 되면: 로고가 콩 뛰며 사라지고, 셔터가 위로 쭉 올라간다 */
       .boot-done {
         transform: translateY(-105%);
         transition: transform 0.85s cubic-bezier(0.7, 0, 0.25, 1) 0.25s;
@@ -51,21 +54,32 @@
         transform: translateY(-24px) scale(1.06);
         opacity: 0;
       }
-      .boot-bear {
-        font-size: 64px;
-        line-height: 1;
+      /* 로고(곰돌이 + PPoBBo 글자)가 통통 튄다 */
+      .boot-logo {
+        display: block;
+        width: min(300px, 68vw);
+        height: auto;
+        aspect-ratio: 5 / 4;
         animation: boot-bounce 0.9s ease-in-out infinite;
         will-change: transform;
-      }
-      .boot-title {
-        font-size: 40px;
-        letter-spacing: 1px;
-        color: #e5739f;
+        -webkit-user-drag: none;
+        user-select: none;
       }
       .boot-sub {
-        margin-top: -10px;
+        margin-top: -6px;
         font-size: 15px;
         color: #a493b0;
+      }
+      /* 로딩이 끝나고 로그인이 필요하면 막대 대신 로그인 버튼·안내 (#37, src/ui/account.js) */
+      .boot-panel {
+        display: none;
+      }
+      .boot-login .boot-track,
+      .boot-login .boot-text {
+        display: none;
+      }
+      .boot-login .boot-panel {
+        display: block;
       }
       .boot-track {
         position: relative;
@@ -99,7 +113,7 @@
         font-size: 15px;
         color: #a493b0;
       }
-      .boot-error .boot-bear {
+      .boot-error .boot-logo {
         animation: none;
       }
       .boot-error .boot-shine {
@@ -123,7 +137,7 @@
         display: none;
       }
       @media (prefers-reduced-motion: reduce) {
-        .boot-bear,
+        .boot-logo,
         .boot-shine {
           animation: none;
         }
@@ -138,11 +152,11 @@
   <body>
     <div id="boot" class="boot" role="progressbar" aria-label="게임 불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6" aria-busy="true">
       <div class="boot-inner">
-        <div class="boot-bear" aria-hidden="true">🧸</div>
-        <div class="boot-title">PPoBBo</div>
+        <img class="boot-logo" src="/logo.webp" alt="PPoBBo" width="640" height="512" draggable="false" />
         <div class="boot-sub">3D 인형뽑기 오락실</div>
         <div class="boot-track" aria-hidden="true"><div class="boot-fill"></div><div class="boot-shine"></div></div>
         <div class="boot-text">오락실 문 여는 중…</div>
+        <div class="boot-panel"></div>
         <div class="boot-sound" hidden>🎵 화면을 누르면 음악이 나와요</div>
       </div>
     </div>
