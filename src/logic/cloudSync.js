@@ -458,6 +458,11 @@ export function createCloudSync({
     getStatus: () => status,
     getUid: () => uid,
     isPendingMerge: () => Boolean(pendingMerge),
+    /** 고르기를 기다리는 중이면 { guest, cloud } 요약 (auth:needs-merge를 놓친 화면이 다시 읽는다) */
+    getPendingMerge: () =>
+      pendingMerge ? { guest: summarize(readGuest()), cloud: summarize(pendingMerge.doc.data, pendingMerge.doc.updatedAt) } : null,
+    /** 계정 기록을 받아 계정 영역을 쓰는 중인지 (그 전에는 게스트 영역이 열려 있다) */
+    isPulled: () => pulled,
 
     /** 테스트용: 구독·타이머 정리 */
     dispose() {

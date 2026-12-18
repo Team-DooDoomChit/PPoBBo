@@ -1105,6 +1105,7 @@
 
 .login-lead { margin: 0; font-size: 20px; }
 .login-sub { margin: 0; font-size: 14px; color: var(--text-dim); line-height: 1.5; }
+.login-error { margin: 0; font-size: 14px; font-weight: 700; color: #e0805f; }
 
 .login-google { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
 .login-google:disabled { opacity: 0.75; cursor: wait; }

@@ -17,7 +17,7 @@ export function signInFailText(reason) {
       return { text: '로그인 시도가 많아요. 잠시 후 다시 해 주세요', type: 'warn' };
     case 'unavailable':
     case 'disabled':
-      return { text: '지금은 로그인을 쓸 수 없어요. 게스트로 계속 플레이할 수 있어요', type: 'warn' };
+      return { text: '로그인 기능을 불러오지 못했어요. 잠시 후 다시 시도하거나 새로고침해 주세요', type: 'warn' };
     default:
       return { text: '로그인하지 못했어요. 다시 시도해 주세요', type: 'warn' };
   }

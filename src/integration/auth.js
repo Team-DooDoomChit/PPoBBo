@@ -31,6 +31,7 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
   let user = null;
   let signingIn = null;
   let ready = !enabled;
+  let lastGuestMoved = null; // 화면이 auth:guest-moved를 놓쳤을 때 takeGuestMoved()로 꺼낸다
   let markReady;
   const readyPromise = enabled ? new Promise((r) => (markReady = r)) : Promise.resolve();
 
@@ -40,7 +41,10 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
         ...syncOptions,
         onStatus: (status) => eventBus.emit('sync:status', { status }),
         onNeedsMerge: (payload) => eventBus.emit('auth:needs-merge', payload),
-        onGuestMoved: (payload) => eventBus.emit('auth:guest-moved', payload),
+        onGuestMoved: (payload) => {
+          lastGuestMoved = payload;
+          eventBus.emit('auth:guest-moved', payload);
+        },
       })
     : null;
 
@@ -102,6 +106,18 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
     },
 
     getSyncStatus: () => (sync ? sync.getStatus() : 'off'),
+    /** 고르기를 기다리는 중이면 { guest, cloud }, 아니면 null */
+    getPendingMerge: () => sync?.getPendingMerge() ?? null,
+    /** 계정 기록을 받았는지 (false면 아직 게스트 영역: 출석 등을 기록하면 안 된다) */
+    isPulled: () => Boolean(sync?.isPulled()),
+    /** 기록 받기·올리기를 지금 다시 시도 */
+    retrySync: () => sync?.retry(),
+    /** 마지막 '이 기기 기록을 계정으로 옮김' payload를 한 번 꺼낸다 */
+    takeGuestMoved: () => {
+      const moved = lastGuestMoved;
+      lastGuestMoved = null;
+      return moved;
+    },
 
     /** 처음 로그인 상태(이 브라우저에 남은 로그인)를 확인했는지 */
     isReady: () => ready,
