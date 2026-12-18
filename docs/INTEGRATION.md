@@ -177,12 +177,13 @@ auth.getSyncStatus();           // 아래 sync:status 값
 | --- | --- | --- |
 | `auth:changed` | `{ user }` (`null`이면 로그아웃) | HUD 로그인 버튼 ↔ 프로필 |
 | `auth:needs-merge` | `{ guest, cloud }` 각각 `{ gold, dolls, streak }`, `cloud.savedAt`(ms) | "이 기기의 기록을 계정으로 옮길까요?" 모달 → `migrateGuestData` |
+| `auth:guest-moved` | `{ guest }` (`{ gold, dolls, streak }`) | 이 기기 기록을 계정으로 옮겼다는 안내 (처음 로그인 또는 `upload` 선택) |
 | `sync:status` | `{ status }` | `off`(게스트) · `syncing`(저장 중) · `saved`(저장됨) · `offline` · `error` · `needs-merge`(고르기 대기) |
 
 - 로그인 직후 받아 온 기록은 `gold:changed`, `collection:changed`로 화면에 반영됩니다. 따로 새로고침할 필요 없습니다.
 - `signInWithGoogle()` 실패 `reason`: `cancelled`(창 닫음) · `network` · `unauthorized-domain`(허용 도메인 미등록) · `too-many-requests` · `unavailable`(SDK 로드 실패) · `disabled`(설정 없음) · `unknown`
 - 팝업이 막히면 자동으로 리다이렉트 로그인으로 넘어가고 `{ ok: true, redirect: true }`를 돌려줍니다 (페이지가 이동함).
-- `signOut()`의 `unsynced: true`는 오프라인이라 마지막 변경을 올리지 못하고 지웠다는 뜻입니다 (안내 문구용).
+- `signOut()`의 `unsynced: true`는 오프라인 등으로 마지막 변경을 올리지 못했다는 뜻입니다. 이 변경은 지우지 않고 이 기기에 보관했다가 같은 계정으로 다시 로그인하면 올립니다 (안내 문구용).
 
 ### 기록 규칙
 
@@ -194,7 +195,7 @@ auth.getSyncStatus();           // 아래 sync:status 값
 | 로그인 중 저장 | 로컬에 바로 저장, 바뀐 키를 1.5초 모아서 올림 |
 | 오프라인 | 로컬에만 저장(`offline`), 다시 연결되면 올림. 로그인 직후 기록을 못 받았으면 받을 때까지 게스트로 플레이 |
 | 두 기기에서 동시에 | 키마다 나중에 저장한 쪽 우선 (기기 시계 기준), 도감은 합치기 (개수는 그 인형을 마지막으로 얻은 쪽, 같으면 나중에 저장한 쪽 → 다른 기기에서 분해한 인형이 되살아나지 않음). 다른 기기의 저장은 실시간으로 반영 |
-| 로그아웃 | 남은 변경을 올려 보고, 계정 기록을 이 기기에서 지운 뒤 게스트 기록으로 |
+| 로그아웃 | 남은 변경을 올려 보고, 계정 기록을 이 기기에서 지운 뒤 게스트 기록으로. 못 올린 변경이 있으면 지우지 않고 보관 → 같은 계정으로 다시 로그인하면 이어서 올림 (#37) |
 | 올리는 기록 | 골드(`wallet`)·출석(`attendance`)·야간 근무(`nightShift`)·도감(`collection`)·천장(`pity`)·조각(`shards`) |
 | 기기 설정 (`settings`) | 계정이 아니라 기기에 저장 (로그인·로그아웃해도 음량·조작 손 등이 그대로, 클라우드에 올리지 않음) |
 
@@ -206,6 +207,8 @@ auth.getSyncStatus();           // 아래 sync:status 값
 4. 보안 규칙 배포: `npx firebase-tools deploy --only firestore:rules` (`firestore.rules`: 본인 `uid` 문서만 읽기/쓰기)
 
 설정이 없으면 `auth.enabled === false`이고 Firebase SDK도 불러오지 않습니다. 로컬 개발·테스트는 그대로 게스트로 동작합니다.
+
+**Firebase 없이 로그인 화면 확인 (개발 서버 전용)**: 주소 뒤에 `?auth=fake`를 붙이면 가짜 계정(브라우저 LocalStorage를 클라우드처럼 사용)으로 로그인 버튼·기록 옮기기 모달·동기화 표시를 확인할 수 있습니다. 배포 빌드에는 포함되지 않습니다.
 
 > **한계**: 골드·출석 계산이 브라우저에서 일어나므로 본인 기록 조작은 완전히 막지 못합니다. 필요하면 이후 Cloud Functions로 검증을 옮깁니다.
 
