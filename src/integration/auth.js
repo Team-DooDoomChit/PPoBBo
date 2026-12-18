@@ -1,6 +1,7 @@
 import { eventBus } from '../core/EventBus.js';
 import { createCloudSync } from '../logic/cloudSync.js';
 import { readFirebaseConfig, createFirebaseBackend } from './firebase.js';
+import { createFakeBackend } from './fakeAuth.js';
 
 /**
  * 구글 로그인(선택)과 계정 기록 동기화. (#38) UI(#37)는 이 객체만 호출한다.
@@ -12,7 +13,7 @@ import { readFirebaseConfig, createFirebaseBackend } from './firebase.js';
  *   auth.enabled                    // 로그인 기능을 쓸 수 있는지 (false면 로그인 버튼을 숨긴다)
  *   auth.getUser()                  // { uid, name, photoUrl } | null
  *   auth.signInWithGoogle()         // Promise<{ ok: true, redirect? } | { ok: false, reason }>
- *   auth.signOut()                  // Promise<{ ok: true, unsynced }>
+ *   auth.signOut()                  // Promise<{ ok: true, unsynced }>  unsynced: 못 올린 변경을 이 기기에 보관함
  *   auth.migrateGuestData(choice)   // 'upload' | 'use-cloud' → Promise<{ ok } | { ok: false, reason }>
  *   auth.getSyncStatus()            // 'off' | 'syncing' | 'saved' | 'offline' | 'error' | 'needs-merge'
  *
@@ -20,6 +21,8 @@ import { readFirebaseConfig, createFirebaseBackend } from './firebase.js';
  *   auth:changed      { user }           로그인·로그아웃
  *   auth:needs-merge  { guest, cloud }   게스트·계정 기록이 둘 다 있음 → migrateGuestData로 고르기
  *                                        각각 { gold, dolls, streak }, cloud에는 savedAt(ms)도 있음
+ *   auth:guest-moved  { guest }          이 기기(게스트) 기록을 계정으로 옮김 (처음 로그인 또는 'upload' 선택)
+ *                                        guest = { gold, dolls, streak }
  *   sync:status       { status }         동기화 상태
  */
 export function createAuth({ provider = null, remote = null, syncOptions = {} } = {}) {
@@ -33,6 +36,7 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
         ...syncOptions,
         onStatus: (status) => eventBus.emit('sync:status', { status }),
         onNeedsMerge: (payload) => eventBus.emit('auth:needs-merge', payload),
+        onGuestMoved: (payload) => eventBus.emit('auth:guest-moved', payload),
       })
     : null;
 
@@ -105,7 +109,14 @@ export function createAuth({ provider = null, remote = null, syncOptions = {} } 
 }
 
 function createDefaultAuth() {
-  const config = readFirebaseConfig(import.meta.env ?? {});
+  const env = import.meta.env ?? {};
+  // 개발 서버에서 ?auth=fake: Firebase 없이 로그인 UI 확인용 (#37).
+  // import.meta.env.DEV를 그대로 써야 빌드 때 false로 바뀌어 이 분기(가짜 로그인 코드)가 배포 파일에서 빠진다
+  if (import.meta.env?.DEV) {
+    const params = new URLSearchParams(globalThis.location?.search ?? '');
+    if (params.get('auth') === 'fake') return createAuth(createFakeBackend({ seedCloud: params.has('cloud') }));
+  }
+  const config = readFirebaseConfig(env);
   return config ? createAuth(createFirebaseBackend(config)) : createAuth();
 }
 

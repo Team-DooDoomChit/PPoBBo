@@ -12,6 +12,7 @@ import { MachineSelectScreen } from './ui/screens/MachineSelectScreen.js';
 import { GameScreen } from './ui/screens/GameScreen.js';
 import { CollectionScreen } from './ui/screens/CollectionScreen.js';
 import { setupModals } from './ui/modals/index.js';
+import { setupAccount } from './ui/account.js';
 import { isModalOpen } from './ui/modal.js';
 import { inputState } from './core/InputState.js';
 import { setupKeyboardInput } from './integration/KeyboardInput.js';
@@ -102,6 +103,7 @@ async function start() {
 
   router.go('main');
   setupModals(hud);
+  setupAccount(hud, auth); // 구글 로그인 버튼·기록 옮기기 (#37). Firebase 설정이 없으면 표시하지 않는다
   // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
   const motion = setupMotion();
   router.ctx.motion = motion; // 모션 연습(#85)에서 인식 상태(getMeter)를 읽는다
