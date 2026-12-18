@@ -315,29 +315,68 @@
 }
 
 .subtitle {
-  display: inline-block;
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 246, 250, 0.9);
+  border: 2px solid #fff;
   border-radius: 999px;
-  padding: 4px 18px;
-  margin: 10px 0 22px;
+  padding: 4px 16px;
+  margin: 8px 0 18px;
+  box-shadow: 0 3px 0 rgba(243, 203, 217, 0.9), 0 6px 16px rgba(214, 150, 180, 0.18);
+}
+
+.subtitle .sparkle {
+  font-size: 12px;
+  color: var(--accent);
 }
 
 .main-menu .hint {
-  display: inline-block;
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 999px;
-  padding: 2px 12px;
+  margin: 0;
+  font-size: 13px;
+  color: #9a88aa;
+  text-shadow: 0 1px 0 #fff, 0 0 8px #fff, 0 0 2px #fff;
 }
 
+/* 메인 메뉴: 큰 '기계 고르기' 아래에 같은 크기의 두 버튼 */
 .menu-buttons {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+  width: min(380px, 100%);
+  margin: 0 auto 12px;
 }
+
+.menu-main {
+  width: 100%;
+  font-size: 21px;
+  padding: 13px 24px;
+}
+
+.menu-sub {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.menu-sub-btn {
+  --tint: #fff;
+  --tint-edge: #e2d5f2;
+  font-size: 17px;
+  padding: 10px 12px;
+  white-space: nowrap;
+  background: var(--tint);
+  border-color: #fff;
+  box-shadow: 0 4px 0 var(--tint-edge), 0 8px 16px rgba(160, 140, 190, 0.18);
+}
+.menu-sub-btn.sky { --tint: #eef8fd; --tint-edge: #bfdff0; }
+.menu-sub-btn.mint { --tint: #eefaf4; --tint-edge: #bde6d3; }
+.menu-sub-btn:hover:not(:disabled) { box-shadow: 0 6px 0 var(--tint-edge), 0 12px 22px rgba(160, 140, 190, 0.24); }
+.menu-sub-btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--tint-edge); }
 
 /* ---------- 기계 선택 ---------- */
 .select-panel {
