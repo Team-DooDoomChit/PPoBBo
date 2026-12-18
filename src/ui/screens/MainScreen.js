@@ -23,12 +23,12 @@ export function MainScreen(ctx) {
       h(
         'div',
         { class: 'menu-buttons' },
-        h('button', { class: 'btn btn-primary btn-lg menu-main', onClick: () => router.go('select') }, '🎮 기계 고르기'),
+        h('button', { class: 'pixel-btn pink', onClick: () => router.go('select') }, h('span', { 'aria-hidden': 'true' }, '🎮'), '기계 고르기'),
         h(
-          'div',
-          { class: 'menu-sub' },
-          h('button', { class: 'btn menu-sub-btn sky', onClick: () => router.go('collection') }, '📖 인형 도감'),
-          h('button', { class: 'btn menu-sub-btn mint', onClick: () => router.go('game', { machineId: PRACTICE_MACHINE, practice: true }) }, '✋ 모션 연습'),
+          'button',
+          { class: 'pixel-btn mint', onClick: () => router.go('game', { machineId: PRACTICE_MACHINE, practice: true }) },
+          h('span', { 'aria-hidden': 'true' }, '✋'),
+          '모션 연습',
         ),
       ),
       h('p', { class: 'hint' }, '👆 기계를 클릭해도 바로 고를 수 있어요'),

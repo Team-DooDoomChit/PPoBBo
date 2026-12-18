@@ -155,15 +155,26 @@
 }
 
 .hud-logo {
-  font-family: var(--font);
-  font-size: 24px;
-  color: var(--accent-deep);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
   background: none;
   border: none;
   cursor: pointer;
-  text-shadow: 0 2px 0 #fff, 0 3px 0 #f6c9d8;
   transition: transform 0.15s;
 }
+
+/* 픽셀 곰돌이 + 글자 로고 */
+.hud-logo img {
+  display: block;
+  height: auto;
+  -webkit-user-drag: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 3px 6px rgba(229, 115, 159, 0.22));
+}
+.hud-logo-bear { width: 40px; }
+.hud-logo-text { width: 104px; }
 
 .hud-logo:hover {
   transform: rotate(-4deg) scale(1.05);
@@ -340,43 +351,96 @@
   text-shadow: 0 1px 0 #fff, 0 0 8px #fff, 0 0 2px #fff;
 }
 
-/* 메인 메뉴: 큰 '기계 고르기' 아래에 같은 크기의 두 버튼 */
+/* 메인 메뉴: 로고와 같은 픽셀 버튼 두 개를 나란히 (도감은 옆 메뉴 탭에 있다) */
 .menu-buttons {
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  width: min(460px, 100%);
+  margin: 0 auto 16px;
+  padding: 0 6px;
+}
+
+/* 픽셀 버튼: 네 모서리가 한 칸씩 깎인 테두리 + 아래로 깔린 두께 + 왼쪽 위 반짝이 (PPoBBo 글자 로고와 같은 느낌) */
+.pixel-btn {
+  --px: 4px;
+  --face: #ffc2d8;
+  --face-2: #f7a1c2;
+  --edge: #c95d88;
+  --depth: #a94a73;
+  --ink: #fff;
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  width: min(380px, 100%);
-  margin: 0 auto 12px;
-}
-
-.menu-main {
-  width: 100%;
-  font-size: 21px;
-  padding: 13px 24px;
-}
-
-.menu-sub {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  width: 100%;
-}
-
-.menu-sub-btn {
-  --tint: #fff;
-  --tint-edge: #e2d5f2;
-  font-size: 17px;
-  padding: 10px 12px;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 56px;
+  margin: var(--px);
+  padding: 10px 18px 12px;
+  font-family: var(--font);
+  font-size: 20px;
+  color: var(--ink);
+  text-shadow: 0 2px 0 var(--edge);
   white-space: nowrap;
-  background: var(--tint);
-  border-color: #fff;
-  box-shadow: 0 4px 0 var(--tint-edge), 0 8px 16px rgba(160, 140, 190, 0.18);
+  background: linear-gradient(180deg, var(--face) 0 55%, var(--face-2) 55%);
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--edge),
+    0 var(--px) 0 0 var(--edge),
+    calc(var(--px) * -1) 0 0 0 var(--edge),
+    var(--px) 0 0 0 var(--edge),
+    0 calc(var(--px) * 2.5) 0 0 var(--depth),
+    0 calc(var(--px) * 5) 14px rgba(169, 74, 115, 0.25);
+  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
 }
-.menu-sub-btn.sky { --tint: #eef8fd; --tint-edge: #bfdff0; }
-.menu-sub-btn.mint { --tint: #eefaf4; --tint-edge: #bde6d3; }
-.menu-sub-btn:hover:not(:disabled) { box-shadow: 0 6px 0 var(--tint-edge), 0 12px 22px rgba(160, 140, 190, 0.24); }
-.menu-sub-btn:active:not(:disabled) { box-shadow: 0 1px 0 var(--tint-edge); }
+
+/* 왼쪽 위 반짝이 두 칸 */
+.pixel-btn::before,
+.pixel-btn::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  opacity: 0.9;
+}
+.pixel-btn::before { top: 5px; left: 6px; width: 10px; height: 5px; }
+.pixel-btn::after { top: 10px; left: 6px; width: 5px; height: 5px; }
+
+.pixel-btn.mint {
+  --face: #c9f2df;
+  --face-2: #a6e3c8;
+  --edge: #4f9f80;
+  --depth: #3f8569;
+  --ink: #2f6b55;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+  flex: 0.8;
+}
+
+.pixel-btn:hover {
+  transform: translateY(-3px);
+}
+
+.pixel-btn:active {
+  transform: translateY(calc(var(--px) * 1.5));
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--edge),
+    0 var(--px) 0 0 var(--edge),
+    calc(var(--px) * -1) 0 0 0 var(--edge),
+    var(--px) 0 0 0 var(--edge),
+    0 var(--px) 0 0 var(--depth);
+}
+
+.pixel-btn:focus-visible {
+  outline: 3px dashed var(--edge);
+  outline-offset: 8px;
+}
+
+@media (max-width: 600px) {
+  .menu-buttons { gap: 14px; }
+  .pixel-btn { font-size: 17px; min-height: 50px; padding: 8px 10px 10px; gap: 6px; }
+}
 
 /* ---------- 기계 선택 ---------- */
 .select-panel {
@@ -396,7 +460,15 @@
   flex: 1;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding: 10px 2px;
+  padding: 10px 14px;
+  /* 스크롤 막대는 숨기고(◀ ▶·밀기로 넘김) 양 끝을 흐리게 해 옆에 카드가 더 있다는 걸 보여 준다 */
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.machine-cards::-webkit-scrollbar {
+  display: none;
 }
 
 /* 위쪽에 기계 색 띠를 두른 카드 */
@@ -1089,7 +1161,8 @@
 @media (max-width: 600px) {
   /* HUD를 한 줄로 유지해 아래의 나가기 버튼을 가리지 않게 한다 (버튼 이름은 title로 남는다) */
   .hud { gap: 8px; padding: 10px 12px; }
-  .hud-logo { font-size: 18px; padding: 0; white-space: nowrap; }
+  .hud-logo-bear { width: 32px; }
+  .hud-logo-text { width: 80px; }
   .hud-right { flex-wrap: nowrap; gap: 6px; }
   .hud-side { top: 64px; gap: 6px; }
   .side-tab { height: 42px; padding: 0 10px 0 9px; }
@@ -1102,7 +1175,6 @@
 }
 
 @media (max-width: 380px) {
-  .hud-logo-text { display: none; }
 }
 
 /* 움직임 줄이기 설정이면 제목이 흔들리지 않게 */

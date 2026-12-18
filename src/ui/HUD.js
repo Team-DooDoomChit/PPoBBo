@@ -15,7 +15,12 @@ export class HUD {
     this.el = h(
       'header',
       { class: 'hud' },
-      h('button', { class: 'hud-logo', onClick: () => router.go('main') }, '🧸', h('span', { class: 'hud-logo-text' }, ' PPoBBo')),
+      h(
+        'button',
+        { class: 'hud-logo', onClick: () => router.go('main'), 'aria-label': 'PPoBBo 처음 화면으로' },
+        h('img', { class: 'hud-logo-bear', src: '/favicon.png', alt: '', width: 64, height: 64, draggable: 'false' }),
+        h('img', { class: 'hud-logo-text', src: '/logo-text.webp', alt: '', width: 900, height: 313, draggable: 'false' }),
+      ),
       h('div', { class: 'hud-right' }, h('div', { class: 'gold-pill' }, '🪙 ', this.goldValue)),
     );
     root.append(this.el, this.actions);
