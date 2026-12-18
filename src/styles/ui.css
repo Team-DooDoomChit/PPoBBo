@@ -325,24 +325,63 @@
   user-select: none;
 }
 
+/* 메인 메뉴 카드: 뒤의 오락실이 은은하게 비치는 반투명 유리 카드 */
+.menu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(400px, 100%);
+  margin: 4px auto 12px;
+  padding: 16px 20px 14px;
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 28px;
+  box-shadow: 0 12px 32px rgba(214, 150, 180, 0.25), inset 0 1px 0 #fff;
+}
+
 .subtitle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
   font-size: 16px;
   color: var(--text);
-  background: rgba(255, 246, 250, 0.9);
-  border: 2px solid #fff;
-  border-radius: 999px;
-  padding: 4px 16px;
-  margin: 8px 0 18px;
-  box-shadow: 0 3px 0 rgba(243, 203, 217, 0.9), 0 6px 16px rgba(214, 150, 180, 0.18);
 }
 
 .subtitle .sparkle {
   font-size: 12px;
   color: var(--accent);
 }
+
+.menu-main {
+  width: 100%;
+  font-size: 21px;
+  padding: 13px 24px;
+}
+
+/* 모션 연습: 작은 민트 알약 링크 */
+.menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 15px;
+  color: #3f8f72;
+  background: #eefaf4;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #bde6d3;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.15s;
+}
+.menu-link-arrow { transition: transform 0.15s; }
+.menu-link:hover { transform: translateY(-2px); box-shadow: 0 5px 0 #bde6d3; }
+.menu-link:hover .menu-link-arrow { transform: translateX(3px); }
+.menu-link:active { transform: translateY(2px); box-shadow: 0 1px 0 #bde6d3; }
 
 .main-menu .hint {
   margin: 0;
@@ -351,95 +390,10 @@
   text-shadow: 0 1px 0 #fff, 0 0 8px #fff, 0 0 2px #fff;
 }
 
-/* 메인 메뉴: 로고와 같은 픽셀 버튼 두 개를 나란히 (도감은 옆 메뉴 탭에 있다) */
-.menu-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  width: min(460px, 100%);
-  margin: 0 auto 16px;
-  padding: 0 6px;
-}
-
-/* 픽셀 버튼: 네 모서리가 한 칸씩 깎인 테두리 + 아래로 깔린 두께 + 왼쪽 위 반짝이 (PPoBBo 글자 로고와 같은 느낌) */
-.pixel-btn {
-  --px: 4px;
-  --face: #ffc2d8;
-  --face-2: #f7a1c2;
-  --edge: #c95d88;
-  --depth: #a94a73;
-  --ink: #fff;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex: 1;
-  min-height: 56px;
-  margin: var(--px);
-  padding: 10px 18px 12px;
-  font-family: var(--font);
-  font-size: 20px;
-  color: var(--ink);
-  text-shadow: 0 2px 0 var(--edge);
-  white-space: nowrap;
-  background: linear-gradient(180deg, var(--face) 0 55%, var(--face-2) 55%);
-  border: none;
-  border-radius: 0;
-  cursor: pointer;
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--edge),
-    0 var(--px) 0 0 var(--edge),
-    calc(var(--px) * -1) 0 0 0 var(--edge),
-    var(--px) 0 0 0 var(--edge),
-    0 calc(var(--px) * 2.5) 0 0 var(--depth),
-    0 calc(var(--px) * 5) 14px rgba(169, 74, 115, 0.25);
-  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
-}
-
-/* 왼쪽 위 반짝이 두 칸 */
-.pixel-btn::before,
-.pixel-btn::after {
-  content: '';
-  position: absolute;
-  background: #fff;
-  opacity: 0.9;
-}
-.pixel-btn::before { top: 5px; left: 6px; width: 10px; height: 5px; }
-.pixel-btn::after { top: 10px; left: 6px; width: 5px; height: 5px; }
-
-.pixel-btn.mint {
-  --face: #c9f2df;
-  --face-2: #a6e3c8;
-  --edge: #4f9f80;
-  --depth: #3f8569;
-  --ink: #2f6b55;
-  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
-  flex: 0.8;
-}
-
-.pixel-btn:hover {
-  transform: translateY(-3px);
-}
-
-.pixel-btn:active {
-  transform: translateY(calc(var(--px) * 1.5));
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--edge),
-    0 var(--px) 0 0 var(--edge),
-    calc(var(--px) * -1) 0 0 0 var(--edge),
-    var(--px) 0 0 0 var(--edge),
-    0 var(--px) 0 0 var(--depth);
-}
-
-.pixel-btn:focus-visible {
-  outline: 3px dashed var(--edge);
-  outline-offset: 8px;
-}
-
 @media (max-width: 600px) {
-  .menu-buttons { gap: 14px; }
-  .pixel-btn { font-size: 17px; min-height: 50px; padding: 8px 10px 10px; gap: 6px; }
+  .menu-card { padding: 14px 14px 12px; gap: 10px; }
+  .subtitle { font-size: 14px; }
+  .menu-main { font-size: 19px; padding: 12px 20px; }
 }
 
 /* ---------- 기계 선택 ---------- */
