@@ -638,7 +638,9 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center; /* 낮은 화면에서 책이 넘치면 위아래가 잘리지 않고 스크롤 */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   /* 오른쪽은 옆 메뉴 탭 + 책 색인 탭 자리 */
   padding: 68px 112px 16px 24px;
   background: var(--veil);
@@ -1271,9 +1273,19 @@
   }
   :root[data-cam-position='right'] .howto-float {
     left: auto;
-    right: 16px;
+    right: 76px;
   }
 }
+/* 카메라 창을 오른쪽에 두면 옆 메뉴 탭(오른쪽 끝)에 가리지 않게 탭 폭만큼 띄운다 */
+:root[data-cam-position='right'] .motion-dock.right {
+  right: 76px;
+}
+@media (max-width: 600px) {
+  :root[data-cam-position='right'] .motion-dock.right {
+    right: 58px;
+  }
+}
+
 /* 좁은 화면: 카메라 창은 왼쪽 위(나가기 아래, top 124px), 게임 패널은 아래 가운데 */
 @media (max-width: 899px) {
   .howto-float {

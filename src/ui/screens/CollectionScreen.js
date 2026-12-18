@@ -5,6 +5,7 @@ import { gameApi } from '../../integration/gameApi.js';
 import { eventBus } from '../../core/EventBus.js';
 import { h, formatGold } from '../dom.js';
 import { toast } from '../toast.js';
+import { isModalOpen } from '../modal.js';
 import { failText } from '../failText.js';
 import { buildPages, spreadStart } from './bookPages.js';
 
@@ -205,7 +206,7 @@ export function CollectionScreen(ctx) {
 
   // 방향키·밀기로 넘기기 (뷰어·교환 창이 열려 있으면 그 창이 먼저)
   const onKey = (e) => {
-    if (closePanel || e.target.closest?.('input, textarea')) return;
+    if (closePanel || isModalOpen() || e.target.closest?.('input, textarea')) return;
     if (e.key === 'ArrowRight') turn(1);
     else if (e.key === 'ArrowLeft') turn(-1);
     else return;
@@ -213,13 +214,30 @@ export function CollectionScreen(ctx) {
   };
   document.addEventListener('keydown', onKey);
   let swipeX = null;
-  spread.addEventListener('pointerdown', (e) => (swipeX = e.clientX));
+  let swiped = false; // 밀어서 넘겼으면 뒤따르는 click(인형 카드 열기)을 막는다
+  spread.addEventListener('pointerdown', (e) => {
+    swipeX = e.clientX;
+    swiped = false;
+  });
   spread.addEventListener('pointerup', (e) => {
     if (swipeX === null) return;
     const dx = e.clientX - swipeX;
     swipeX = null;
-    if (Math.abs(dx) > 60) turn(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60) {
+      swiped = true;
+      turn(dx < 0 ? 1 : -1);
+    }
   });
+  spread.addEventListener(
+    'click',
+    (e) => {
+      if (!swiped) return;
+      swiped = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
   // 화면 너비가 바뀌어 한 쪽 ↔ 두 쪽이 바뀌면 지금 쪽이 보이도록 다시 맞춘다
   const onMedia = () => {
     turning?.cancel();
