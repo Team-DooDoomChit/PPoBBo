@@ -4,12 +4,14 @@ import { openAttendanceModal } from './AttendanceModal.js';
 import { openChargeModal } from './ChargeModal.js';
 import { openNightShiftModal } from './NightShiftModal.js';
 import { openSettingsModal } from './SettingsModal.js';
+import { openHowToModal } from './HowToModal.js';
 
 const MODALS = {
   attendance: openAttendanceModal,
   charge: openChargeModal,
   nightShift: openNightShiftModal,
   settings: openSettingsModal,
+  howTo: openHowToModal,
 };
 
 /**

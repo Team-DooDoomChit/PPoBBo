@@ -124,8 +124,7 @@ export class MotionDebugView {
 
     const lines = [
       describe(hands.control ? hands[hands.control] : null),
-      '✊ 쥐고 기울이기: 이동 · ✋ 펴기: 멈춤',
-      '🖐 손바닥 아래로 누르기: 내리기 · 👌: 코인',
+      // 손짓 설명은 게임 화면의 '❓ 조작 방법' 창으로 옮겼다 (카메라 화면을 가리지 않게)
       ...Object.entries(extra).map(([k, v]) => (k ? `${k}: ${v}` : String(v))),
     ];
     ctx.fillStyle = 'rgba(0,0,0,0.55)';

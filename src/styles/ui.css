@@ -1136,15 +1136,22 @@
   .title { animation: none; }
 }
 
-.controls-hint {
-  margin-top: 2px;
+/* 게임 화면 '❓ 조작 방법' 버튼 (안내 글 대신) */
+.howto-btn {
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #ead9e6, 0 6px 14px rgba(160, 120, 160, 0.15);
+  backdrop-filter: blur(6px);
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-
-.game-panel .controls-hint {
-  background: rgba(255, 255, 255, 0.78);
-  border-radius: 14px;
-  padding: 4px 12px;
-}
+.howto-btn:hover { transform: translateY(-2px); }
+.howto-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #ead9e6; }
 
 /* 넓은 화면에서는 게임 패널을 오른쪽으로 옮겨 코인 투입구(동전 드롭 대상)를 가리지 않게 한다 */
 @media (min-width: 900px) {
@@ -1156,19 +1163,11 @@
     width: 360px;
   }
 
-  .game-panel .controls-hint {
-    text-align: right;
-  }
-
   /* 카메라 창을 오른쪽 아래에 두면(설정 #95) 게임 패널은 왼쪽 아래로 */
   :root[data-cam-position='right'] .game-panel {
     right: auto;
     left: 24px;
     align-items: flex-start;
-  }
-
-  :root[data-cam-position='right'] .game-panel .controls-hint {
-    text-align: left;
   }
 }
 

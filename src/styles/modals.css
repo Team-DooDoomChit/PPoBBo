@@ -406,3 +406,79 @@
 @media (max-width: 600px) {
   .merge-cards { grid-template-columns: 1fr; }
 }
+
+/* ---------- 조작 방법 ---------- */
+.howto-section {
+  width: 100%;
+}
+
+.howto-section h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: normal;
+  color: var(--accent-deep);
+}
+
+.howto-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.howto-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #fff6f9;
+}
+
+.howto-section + .howto-section .howto-row {
+  background: #f3f9fd;
+}
+
+.howto-icon {
+  font-size: 22px;
+  width: 28px;
+  text-align: center;
+}
+
+.howto-gesture {
+  flex: 1;
+  text-align: left;
+}
+
+.howto-action {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.howto-keys {
+  display: flex;
+  gap: 4px;
+}
+
+.howto-keys kbd {
+  min-width: 28px;
+  padding: 2px 8px;
+  font-family: var(--font);
+  font-size: 14px;
+  text-align: center;
+  color: var(--text);
+  background: #fff;
+  border: 2px solid #d9e7f2;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #c7d9e8;
+}
+
+.howto-tip {
+  margin: 0;
+  text-align: center;
+}
+
+.howto-practice {
+  width: 100%;
+}

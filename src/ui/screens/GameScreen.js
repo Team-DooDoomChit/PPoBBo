@@ -8,6 +8,7 @@ import { h, formatGold } from '../dom.js';
 import { toast } from '../toast.js';
 import { failText } from '../failText.js';
 import { openModal } from '../modal.js';
+import { openHowToModal } from '../modals/HowToModal.js';
 import { practiceProgress } from '../../logic/practice.js';
 import { createPracticePanel } from './practicePanel.js';
 
@@ -64,10 +65,14 @@ export function GameScreen(ctx, { machineId, practice = false }) {
   // 연습은 메인 메뉴나 게임 화면(연습 제안)에서 들어오므로 온 곳으로 돌아간다
   const leave = () => (practice ? router.back('select') : router.go('select', { machineId }));
   const backBtn = h('button', { class: 'btn btn-ghost back-btn', onClick: leave }, '← 나가기');
-  const motionHint = h(
-    'p',
-    { class: 'hint controls-hint', hidden: true },
-    '✊ 쥐고 기울이기: 이동 (펴면 멈춤) · 🖐 손바닥 누르기: 내리기 · 👌 OK: 코인 · 고개 돌리기: 시점',
+  // 조작 안내는 화면에 늘 깔지 않고 버튼으로 연다
+  const howToBtn = h(
+    'button',
+    {
+      class: 'howto-btn',
+      onClick: () => openHowToModal({ onPractice: practice ? null : () => router.go('game', { machineId, practice: true }) }),
+    },
+    '❓ 조작 방법',
   );
   const coinBtn = h('button', { class: 'btn btn-primary btn-lg', onClick: () => insertCoin('button') }, `🪙 코인 넣기 (${formatGold(machine.price)})`);
   const dropBtn = h('button', { class: 'btn btn-drop btn-lg', onClick: dropByButton }, '▼ 내리기');
@@ -150,9 +155,6 @@ export function GameScreen(ctx, { machineId, practice = false }) {
     eventBus.on('collection:error', onSaveFailed),
     eventBus.on('input:coin', ({ source = 'keyboard' } = {}) => insertCoin(source)),
     // 모션 안내는 카메라가 켜져 있을 때만 (모바일에서 안내가 여러 줄로 꺾이지 않게 줄도 나눴다)
-    eventBus.on('motion:started', () => (motionHint.hidden = false)),
-    eventBus.on('motion:stopped', () => (motionHint.hidden = true)),
-    eventBus.on('motion:error', () => (motionHint.hidden = true)),
     // 타이머는 보일 때(READY), 초가 바뀔 때만 DOM을 갱신한다
     sceneManager.onUpdate(() => {
       if (game.claw.state !== CLAW_STATE.READY) return;
@@ -174,7 +176,7 @@ export function GameScreen(ctx, { machineId, practice = false }) {
     {},
     backBtn,
     practicePanel
-      ? h('div', { class: 'game-panel game-panel-practice' }, statusText, practicePanel.el)
+      ? h('div', { class: 'game-panel game-panel-practice' }, statusText, practicePanel.el, howToBtn)
       : h(
           'div',
           { class: 'game-panel' },
@@ -182,8 +184,7 @@ export function GameScreen(ctx, { machineId, practice = false }) {
           pityBadge,
           statusText,
           h('div', { class: 'game-buttons' }, coinBtn, dropBtn),
-          motionHint,
-          h('p', { class: 'hint controls-hint' }, '⌨️ 방향키: 이동 · Space: 내리기 · C: 코인 · 🖱 드래그: 시점'),
+          howToBtn,
         ),
   );
   render();
