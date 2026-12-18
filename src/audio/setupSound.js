@@ -37,7 +37,7 @@ export function createSoundEngine({ track = DEFAULT_TRACK } = {}) {
  * 배경음·효과음 연결 (#83).
  * - 첫 클릭·키 입력 때 오디오를 연다 (브라우저 자동 재생 제한).
  * - 음소거·음량은 settings(soundMuted, bgmVolume, sfxVolume)에 저장돼 새로고침 뒤에도 유지된다.
- * - 상단 바에 🔊/🔇 버튼을 붙인다.
+ * - 옆 메뉴 탭에 🔊/🔇 버튼을 붙인다.
  */
 export function setupSound({ engine = createSoundEngine(), hud, sceneManager, getActiveGame }) {
   const play = (name) => engine.unlocked && SFX[name](engine);
@@ -45,8 +45,9 @@ export function setupSound({ engine = createSoundEngine(), hud, sceneManager, ge
   // 🔊 음소거 버튼
   const muteBtn = hud.addAction('🔊', () => gameApi.updateSettings({ soundMuted: !gameApi.getSettings().soundMuted }), '소리 끄기');
   const renderMute = ({ soundMuted }) => {
-    muteBtn.textContent = soundMuted ? '🔇' : '🔊';
     const label = soundMuted ? '소리 켜기' : '소리 끄기';
+    muteBtn.setIcon(soundMuted ? '🔇' : '🔊');
+    muteBtn.setLabel(label);
     muteBtn.title = label;
     muteBtn.setAttribute('aria-label', label);
     muteBtn.setAttribute('aria-pressed', String(soundMuted));

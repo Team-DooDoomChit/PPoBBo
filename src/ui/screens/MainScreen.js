@@ -18,16 +18,21 @@ export function MainScreen(ctx) {
     h(
       'div',
       { class: 'main-menu' },
-      h('h1', { class: 'title' }, 'PPoBBo'),
-      h('p', { class: 'subtitle' }, '손짓으로 즐기는 3D 인형뽑기 오락실'),
+      h('h1', { class: 'title' }, h('img', { class: 'title-logo', src: '/logo-text.webp', alt: 'PPoBBo', width: 900, height: 313, draggable: 'false' })),
+      // 반투명 유리 카드: 부제 + 기계 고르기 + 모션 연습 (도감은 옆 메뉴 탭에 있다)
       h(
         'div',
-        { class: 'menu-buttons' },
-        h('button', { class: 'btn btn-primary btn-lg', onClick: () => router.go('select') }, '🎮 기계 고르기'),
-        h('button', { class: 'btn btn-ghost btn-lg', onClick: () => router.go('collection') }, '📖 인형 도감'),
-        h('button', { class: 'btn btn-ghost btn-lg', onClick: () => router.go('game', { machineId: PRACTICE_MACHINE, practice: true }) }, '✋ 모션 연습'),
+        { class: 'menu-card' },
+        h('p', { class: 'subtitle' }, h('span', { class: 'sparkle', 'aria-hidden': 'true' }, '✦'), '손짓으로 즐기는 3D 인형뽑기 오락실', h('span', { class: 'sparkle', 'aria-hidden': 'true' }, '✦')),
+        h('button', { class: 'btn btn-primary btn-lg menu-main', onClick: () => router.go('select') }, '🎮 기계 고르기'),
+        h(
+          'button',
+          { class: 'menu-link', onClick: () => router.go('game', { machineId: PRACTICE_MACHINE, practice: true }) },
+          '✋ 모션 연습 해 보기',
+          h('span', { class: 'menu-link-arrow', 'aria-hidden': 'true' }, '→'),
+        ),
       ),
-      h('p', { class: 'hint' }, '기계를 클릭해도 바로 고를 수 있어요'),
+      h('p', { class: 'hint' }, '👆 기계를 클릭해도 바로 고를 수 있어요'),
     ),
   );
 

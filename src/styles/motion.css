@@ -81,11 +81,12 @@
   gap: 8px;
   width: 128px;
   padding: 10px 8px;
-  border-radius: 16px;
-  border: 2px solid var(--panel-border, #6c4dff);
-  background: rgba(13, 10, 31, 0.82);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  color: #fff;
+  border-radius: 20px;
+  border: 3px solid #fff;
+  /* 다른 창과 같은 크림색 땡땡이 카드 */
+  background: radial-gradient(#fde1eb 1.4px, transparent 1.6px) 0 0 / 14px 14px, rgba(255, 250, 246, 0.94);
+  box-shadow: 0 5px 0 #f3d3df, 0 10px 24px rgba(214, 150, 180, 0.3);
+  color: var(--text, #5e4a6b);
   font-size: 12px;
   text-align: center;
 }
@@ -96,11 +97,11 @@
 
 .motion-gauge-role {
   font-size: 13px;
-  color: var(--accent-2, #3de0ff);
+  color: var(--accent-deep, #e5739f);
 }
 
 .motion-gauge.no-hand .motion-gauge-role {
-  color: #ff9a7a;
+  color: #e0805f;
 }
 
 .motion-gauge.no-hand .motion-gauge-item {
@@ -122,7 +123,7 @@
 
 /* 손바닥 누르기가 방금 인식되지 않은 이유 (#136) */
 .motion-gauge-label.warn {
-  color: #ffd23f;
+  color: #e0805f;
   font-weight: 700;
 }
 
@@ -132,14 +133,14 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0 18%, transparent 19%);
+  border: 3px solid #ecdcea;
+  background: radial-gradient(circle, #fff 0 18%, #fbf1f6 19%);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .motion-gauge-stick.active {
-  border-color: #3de0ff;
-  box-shadow: 0 0 12px rgba(61, 224, 255, 0.55);
+  border-color: var(--accent-2-deep, #5fb0d4);
+  box-shadow: 0 0 12px rgba(140, 203, 230, 0.7);
 }
 
 .motion-gauge-dot {
@@ -149,12 +150,12 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
+  background: #d8c6e2;
   transform: translate(-50%, -50%);
 }
 
 .motion-gauge-stick.active .motion-gauge-dot {
-  background: #3de0ff;
+  background: var(--accent-2-deep, #5fb0d4);
 }
 
 /* OK 사인: 유지하는 동안 링이 차오른다 (--p: 0 ~ 1) */
@@ -175,13 +176,13 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(#ffd23f calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.15) 0);
+  background: conic-gradient(#f3b93f calc(var(--p, 0) * 360deg), #f3e6ee 0);
   -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px);
   mask: radial-gradient(circle, transparent 15px, #000 16px);
 }
 
 .motion-gauge-ok.done .motion-gauge-ring {
-  filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.9));
+  filter: drop-shadow(0 0 6px rgba(243, 185, 63, 0.9));
 }
 
 .motion-gauge-icon {
@@ -200,7 +201,7 @@
 
 .motion-gauge-push.fired .motion-gauge-icon {
   animation: motion-gauge-flash 0.35s ease;
-  filter: drop-shadow(0 0 8px #ff4fa3);
+  filter: drop-shadow(0 0 8px var(--accent, #f48fb4));
 }
 
 .motion-gauge-push.cooldown {
@@ -211,13 +212,13 @@
   width: 52px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
+  background: #f3e6ee;
   overflow: hidden;
 }
 
 .motion-gauge-bar-fill {
   height: 100%;
-  background: #ff4fa3;
+  background: var(--accent, #f48fb4);
   transform-origin: left;
 }
 
