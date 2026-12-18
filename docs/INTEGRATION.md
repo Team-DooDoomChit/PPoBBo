@@ -172,6 +172,10 @@ auth.signOut();                 // Promise<{ ok: true, unsynced }>
 auth.migrateGuestData(choice);  // 'upload' | 'use-cloud' → Promise<{ ok: true } | { ok: false, reason }>
 auth.getSyncStatus();           // 아래 sync:status 값
 auth.isReady();                 // 이 브라우저에 남은 로그인 상태를 처음 확인했는지 (whenReady(): Promise)
+auth.isPulled();                // 계정 기록을 받았는지 (false면 아직 게스트 영역)
+auth.getPendingMerge();         // 고르기 대기 중이면 { guest, cloud } (needs-merge 이벤트를 놓친 화면용)
+auth.retrySync();               // 기록 받기·올리기 지금 다시 시도
+auth.takeGuestMoved();          // 놓친 auth:guest-moved payload를 한 번 꺼냄
 ```
 
 | 이벤트 | payload | 용도 |
@@ -179,7 +183,7 @@ auth.isReady();                 // 이 브라우저에 남은 로그인 상태�
 | `auth:changed` | `{ user }` (`null`이면 로그아웃) | HUD 로그인 버튼 ↔ 프로필 |
 | `auth:needs-merge` | `{ guest, cloud }` 각각 `{ gold, dolls, streak }`, `cloud.savedAt`(ms) | "이 기기의 기록을 계정으로 옮길까요?" 모달 → `migrateGuestData` |
 | `auth:guest-moved` | `{ guest }` (`{ gold, dolls, streak }`) | 이 기기 기록을 계정으로 옮겼다는 안내 (처음 로그인 또는 `upload` 선택) |
-| `auth:play-ready` | `{ user }` | 로그인 화면이 걷혀 플레이 시작 (로그인 + 첫 기록 받기 끝). 출석체크 창은 이 뒤에 띄움 |
+| `auth:play-ready` | `{ user }` | 로그인 화면이 걷혀 플레이 시작 (로그인 + 계정 기록을 실제로 받은 뒤. 오래 걸리면 화면을 걷지 않고 다시 시도 안내). 출석체크 창은 이 뒤에 띄움 |
 | `sync:status` | `{ status }` | `off`(게스트) · `syncing`(저장 중) · `saved`(저장됨) · `offline` · `error` · `needs-merge`(고르기 대기) |
 
 - 로그인 직후 받아 온 기록은 `gold:changed`, `collection:changed`로 화면에 반영됩니다. 따로 새로고침할 필요 없습니다.

@@ -14,7 +14,7 @@ import {
   isSettledStatus,
 } from './accountText.js';
 
-// 저장된 로그인 확인·첫 기록 받기가 너무 오래 걸리면 (SDK 로드 실패, 느린 네트워크) 기다리지 않고 넘어간다
+// 저장된 로그인 확인이 오래 걸리면(SDK 로드 실패) 로그인 화면으로, 첫 기록 받기가 오래 걸리면 다시 시도 안내
 const READY_TIMEOUT_MS = 8000;
 const LOADING_TIMEOUT_MS = 10000;
 
@@ -41,6 +41,9 @@ export function setupAccount(hud, auth) {
   let choosing = false;
   let view = null;
   let loadingTimer = null;
+  let loadingSlow = false; // 첫 기록 받기가 오래 걸림 → 다시 시도 버튼
+  let gateError = null; // 로그인 실패 안내 (로딩 화면이 토스트를 덮으므로 로그인 화면 안에 보인다)
+  const pendingToasts = []; // 로딩 화면이 떠 있는 동안 생긴 안내는 걷힌 뒤에 보인다
 
   const slot = h('div', { class: 'hud-account' });
   hud.actions.append(slot);
@@ -76,19 +79,27 @@ export function setupAccount(hud, auth) {
     if (host === 'boot') host = 'overlay';
     boot = null;
     while (waiters.length) waiters.shift()();
+    if (pendingToasts.length) setTimeout(() => pendingToasts.splice(0).forEach((args) => toast(...args)), 700);
+  }
+
+  function notify(...args) {
+    if (host === 'boot' || host === 'none') pendingToasts.push(args);
+    else toast(...args);
   }
 
   // ---------- 상태 → 화면 ----------
 
   function update() {
-    if (user && !settled && isSettledStatus(status)) settled = true;
+    // 계정 기록을 실제로 받은 뒤에만 연다 (그 전에 열면 출석 등이 게스트 영역에 기록된다)
+    if (user && !settled && isSettledStatus(status) && auth.isPulled()) settled = true;
     const next = gateView({ enabled: true, authReady, user, status, settled });
 
     clearTimeout(loadingTimer);
-    if (next === 'loading') {
+    if (next !== 'loading') loadingSlow = false;
+    else if (!loadingSlow) {
       loadingTimer = setTimeout(() => {
-        settled = true; // 받기가 늦어도 이 기기 기록으로 먼저 플레이 (받기는 뒤에서 계속)
-        update();
+        loadingSlow = true; // 화면을 걷지 않고 다시 시도 안내
+        renderGate();
       }, LOADING_TIMEOUT_MS);
     }
 
@@ -108,13 +119,14 @@ export function setupAccount(hud, auth) {
     if (signingIn) return;
     signingIn = true;
     welcome = true;
+    gateError = null;
     update();
     const result = await auth.signInWithGoogle();
     signingIn = false;
     if (!result.ok) {
       welcome = false;
       const { text, type } = signInFailText(result.reason);
-      if (text) toast(text, { type, duration: 3200 });
+      gateError = text;
     }
     update();
   }
@@ -125,6 +137,21 @@ export function setupAccount(hud, auth) {
   function renderGate() {
     if (view === 'hidden') return present(null);
     if (view === 'checking') return present(panel(spinner('로그인 확인 중…')));
+    if (view === 'loading' && loadingSlow) {
+      const retry = () => {
+        loadingSlow = false;
+        auth.retrySync();
+        update();
+        renderGate();
+      };
+      return present(
+        panel(
+          h('p', { class: 'login-lead' }, '계정 기록을 아직 받지 못했어요'),
+          h('p', { class: 'login-sub' }, '인터넷 연결을 확인하고 다시 시도해 주세요'),
+          h('button', { class: 'btn btn-primary btn-lg', onClick: retry }, '🔄 다시 시도'),
+        ),
+      );
+    }
     if (view === 'loading') return present(panel(spinner('계정 기록 불러오는 중…')));
     if (view === 'merge') return present(panel(mergeChoice()));
 
@@ -140,6 +167,7 @@ export function setupAccount(hud, auth) {
         h('p', { class: 'login-lead' }, '로그인하고 인형뽑기를 시작해요!'),
         h('p', { class: 'login-sub' }, '골드·도감·출석 기록이 계정에 저장돼서', h('br'), '어느 기기에서든 이어 할 수 있어요.'),
         button,
+        gateError && h('p', { class: 'login-error', role: 'alert' }, gateError),
         guest &&
           h(
             'div',
@@ -153,7 +181,7 @@ export function setupAccount(hud, auth) {
   }
 
   function mergeChoice() {
-    const { guest, cloud } = pendingMerge ?? { guest: {}, cloud: {} };
+    const { guest, cloud } = pendingMerge ?? auth.getPendingMerge() ?? { guest: {}, cloud: {} };
     const card = (title, summary, extra) =>
       h(
         'div',
@@ -175,7 +203,8 @@ export function setupAccount(hud, auth) {
       '☁️ 계정에 있던 기록으로 이어 하기',
       h('small', {}, '이 기기 기록은 지우지 않고 이 기기에 보관해요'),
     );
-    queueMicrotask(() => upload.focus());
+    // 되돌릴 수 없는 '옮기기'에 Enter가 바로 먹지 않도록 기본 포커스는 '계정 기록으로 이어 하기'
+    queueMicrotask(() => useCloud.focus());
     return h(
       'div',
       { class: 'merge-choice' },
@@ -193,7 +222,7 @@ export function setupAccount(hud, auth) {
     const result = await auth.migrateGuestData(choice);
     choosing = false;
     if (!result.ok) {
-      toast('기록을 고르지 못했어요. 다시 시도해 주세요', { type: 'warn' });
+      notify('기록을 고르지 못했어요. 다시 시도해 주세요', { type: 'warn' });
       renderGate();
       return;
     }
@@ -201,7 +230,7 @@ export function setupAccount(hud, auth) {
     settled = true;
     status = auth.getSyncStatus();
     update();
-    if (choice === 'use-cloud') toast('☁️ 계정에 있던 기록으로 이어 해요', { type: 'good', duration: 2600 });
+    if (choice === 'use-cloud') notify('☁️ 계정에 있던 기록으로 이어 해요', { type: 'good', duration: 2600 });
   }
 
   // ---------- HUD 프로필 ----------
@@ -269,7 +298,7 @@ export function setupAccount(hud, auth) {
     update();
     if (next && wasGuest && welcome) {
       welcome = false;
-      toast(`${next.name ? `${next.name}님, ` : ''}반가워요! 기록이 계정에 저장돼요`, { type: 'good', duration: 2600 });
+      notify(`${next.name ? `${next.name}님, ` : ''}반가워요! 기록이 계정에 저장돼요`, { type: 'good', duration: 2600 });
     }
   });
 
@@ -285,9 +314,13 @@ export function setupAccount(hud, auth) {
     renderGate(); // 요약이 바뀌었을 수 있다
   });
 
-  eventBus.on('auth:guest-moved', ({ guest }) => {
-    toast(guestMovedText(guest), { type: 'good', duration: 3400 });
+  eventBus.on('auth:guest-moved', () => {
+    const moved = auth.takeGuestMoved();
+    if (moved) notify(guestMovedText(moved.guest), { type: 'good', duration: 3400 });
   });
+  // 이 화면이 만들어지기 전에 지나간 안내 (auth는 main.js 맨 위에서 먼저 시작한다)
+  const missedMove = auth.takeGuestMoved();
+  if (missedMove) notify(guestMovedText(missedMove.guest), { type: 'good', duration: 3400 });
 
   // 이 브라우저에 남은 로그인 확인 (Firebase SDK를 못 불러오면 잠시 뒤 로그인 화면으로)
   const markReady = () => {
@@ -311,6 +344,7 @@ export function setupAccount(hud, auth) {
     untilPlayable(bootLoader) {
       if (view === 'hidden') {
         host = 'overlay'; // 이미 로그인돼 있고 기록도 받았다. 이후 로그아웃하면 셔터 화면으로
+        releaseBoot();
         return Promise.resolve();
       }
       boot = bootLoader;
