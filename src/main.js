@@ -104,7 +104,7 @@ async function start() {
   router.go('main');
   setupModals(hud, { loginRequired: auth.enabled });
   // 구글 로그인 필수 (#37): 로그인 화면·기록 옮기기·프로필. Firebase 설정이 없으면(로컬 개발) 게스트로 플레이
-  setupAccount(hud, auth);
+  const account = setupAccount(hud, auth);
   // 웹캠 모션 인식 (게임 화면에 들어가면 카메라 켜짐)
   const motion = setupMotion();
   router.ctx.motion = motion; // 모션 연습(#85)에서 인식 상태(getMeter)를 읽는다
@@ -128,6 +128,12 @@ async function start() {
   await finishPosterThumbnails((done, total) => boot.step(0.85 + (0.12 * done) / total), nextFrame);
   boot.step(0.97, '거의 다 됐어요!');
   await nextFrame();
+
+  // 로그인 필수 (#37): 로딩이 끝나면 진행 막대 자리에 로그인 버튼·안내를 띄우고, 로그인·기록 받기가 끝나면 셔터를 올린다
+  if (account) {
+    boot.step(1, '로그인 확인 중…');
+    await account.untilPlayable(boot);
+  }
 
   // 입장: 로딩 곡 → 로비 곡, 카메라는 위에서 오락실로 내려앉고, 셔터가 올라가며 상단 바·메뉴가 들어온다
   // 배경음·효과음 (#83): 첫 클릭·키 입력 뒤부터 소리가 난다 (🔊 버튼도 여기서 상단 바에 붙는다)

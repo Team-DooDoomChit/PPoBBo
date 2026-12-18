@@ -1054,38 +1054,54 @@
   50% { transform: scale(1.25); }
 }
 
-/* 로그인 화면: 로그인하기 전에는 게임 위를 덮는다 (모달 30 < 로그인 화면 40 < 토스트 50, 로딩 화면 100이 그 위) */
+/* 로그인 화면 (#37)
+   - 첫 접속: 로딩 화면(#boot, index.html)의 진행 막대 자리에 .login-panel이 들어간다
+   - 그 뒤(로그아웃 등): 로딩 화면과 같은 모양의 셔터(.login-gate)가 내려온다
+   (모달 30 < 로그인 셔터 40 < 토스트 50, 로딩 화면 100이 그 위) */
 .login-gate {
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--veil);
-  backdrop-filter: blur(6px);
-  animation: fade-in 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 20px 40px;
+  overflow-y: auto;
+  background: var(--bg) var(--dots);
+  box-shadow: 0 10px 28px rgba(214, 150, 180, 0.4);
+  transform: translateY(-105%);
+  visibility: hidden;
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.25, 1), visibility 0s linear 0.75s;
 }
-.login-gate[hidden] { display: none; }
+.login-gate.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.25, 1);
+}
+/* 아래 가장자리: 셔터 끝 줄무늬 (로딩 화면과 같다) */
+.login-gate::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, #f48fb4 0 26px, #fff 26px 52px);
+  box-shadow: 0 -2px 0 #f6c9d8;
+}
 
 .login-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  width: min(440px, 100%);
-  padding: 28px 26px 24px;
-  border: 4px solid #fff;
-  border-radius: 32px;
-  background: var(--panel);
-  background-image: var(--dots);
-  box-shadow: 0 8px 0 #f3d3df, var(--soft-shadow);
+  gap: 12px;
+  width: min(380px, 88vw);
+  margin-top: 6px;
   text-align: center;
   animation: pop-in 0.3s ease;
 }
-
-.login-logo { display: flex; flex-direction: column; align-items: center; font-size: 46px; line-height: 1.1; }
-.login-logo span { font-size: 34px; color: var(--accent-deep); text-shadow: 0 2px 0 #fff, 0 3px 0 #f6c9d8; }
 
 .login-lead { margin: 0; font-size: 20px; }
 .login-sub { margin: 0; font-size: 14px; color: var(--text-dim); line-height: 1.5; }

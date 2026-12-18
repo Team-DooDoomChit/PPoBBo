@@ -44,8 +44,39 @@ export function setupAccount(hud, auth) {
 
   const slot = h('div', { class: 'hud-account' });
   hud.actions.append(slot);
-  const gate = h('div', { class: 'login-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': '로그인' });
+
+  // 로그인 화면은 두 곳에 그린다.
+  // - 'boot': 첫 로딩 화면(#boot). 로딩이 끝나면 진행 막대 자리에 로그인 버튼·안내 (main.js가 untilPlayable로 넘겨줌)
+  // - 'overlay': 그 뒤(로그아웃 등). 로딩 화면과 같은 모양의 셔터가 내려온다
+  // - 'none': 아직 로딩 중 (아무것도 그리지 않는다)
+  let host = 'none';
+  let boot = null;
+  const waiters = [];
+  const gateSlot = h('div', { class: 'login-gate-slot' });
+  const gate = h(
+    'div',
+    { class: 'login-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': '로그인' },
+    h('img', { class: 'boot-logo', src: '/logo.webp', alt: 'PPoBBo', width: 640, height: 512, draggable: 'false' }),
+    h('div', { class: 'boot-sub' }, '3D 인형뽑기 오락실'),
+    gateSlot,
+  );
   document.getElementById('ui').append(gate);
+
+  /** 로그인 화면 내용 보이기 (null이면 걷기) */
+  function present(content) {
+    if (host === 'boot' && boot.showPanel(content)) return;
+    if (host === 'boot') host = 'overlay'; // 로딩 화면이 없으면 셔터 화면으로
+    if (host !== 'overlay') return;
+    if (content) gateSlot.replaceChildren(content);
+    gate.classList.toggle('open', Boolean(content));
+  }
+
+  // 로딩 화면에서 로그인이 끝나면 셔터 화면으로 넘기고 기다리던 main.js를 깨운다
+  function releaseBoot() {
+    if (host === 'boot') host = 'overlay';
+    boot = null;
+    while (waiters.length) waiters.shift()();
+  }
 
   // ---------- 상태 → 화면 ----------
 
@@ -66,8 +97,8 @@ export function setupAccount(hud, auth) {
     view = next;
     renderHud();
     if (changed || next === 'login') renderGate();
-    gate.hidden = next === 'hidden';
     setScreenBlocked(next !== 'hidden');
+    if (next === 'hidden') releaseBoot();
     if (next === 'hidden' && changed && !wasHidden) eventBus.emit('auth:play-ready', { user: auth.getUser() });
   }
 
@@ -88,26 +119,27 @@ export function setupAccount(hud, auth) {
     update();
   }
 
-  const panel = (...children) => h('div', { class: 'login-panel' }, h('div', { class: 'login-logo' }, '🧸', h('span', {}, 'PPoBBo')), ...children);
+  const panel = (...children) => h('div', { class: 'login-panel' }, ...children);
   const spinner = (text) => h('div', { class: 'login-wait' }, h('span', { class: 'login-spinner', 'aria-hidden': 'true' }), text);
 
   function renderGate() {
-    if (view === 'hidden') return gate.replaceChildren();
-    if (view === 'checking') return gate.replaceChildren(panel(spinner('로그인 확인 중…')));
-    if (view === 'loading') return gate.replaceChildren(panel(spinner('계정 기록 불러오는 중…')));
-    if (view === 'merge') return gate.replaceChildren(panel(mergeChoice()));
+    if (view === 'hidden') return present(null);
+    if (view === 'checking') return present(panel(spinner('로그인 확인 중…')));
+    if (view === 'loading') return present(panel(spinner('계정 기록 불러오는 중…')));
+    if (view === 'merge') return present(panel(mergeChoice()));
 
     const guest = readGuestSummary();
-    gate.replaceChildren(
+    const button = h(
+      'button',
+      { class: 'btn btn-primary btn-lg login-google', disabled: signingIn, onClick: signIn },
+      h('span', { class: 'g-mark', 'aria-hidden': 'true' }, 'G'),
+      signingIn ? ' 로그인 중…' : ' Google로 로그인',
+    );
+    present(
       panel(
         h('p', { class: 'login-lead' }, '로그인하고 인형뽑기를 시작해요!'),
-        h('p', { class: 'login-sub' }, '골드·도감·출석 기록이 계정에 저장돼서 어느 기기에서든 이어 할 수 있어요.'),
-        h(
-          'button',
-          { class: 'btn btn-primary btn-lg login-google', disabled: signingIn, onClick: signIn },
-          h('span', { class: 'g-mark', 'aria-hidden': 'true' }, 'G'),
-          signingIn ? ' 로그인 중…' : ' Google로 로그인',
-        ),
+        h('p', { class: 'login-sub' }, '골드·도감·출석 기록이 계정에 저장돼서', h('br'), '어느 기기에서든 이어 할 수 있어요.'),
+        button,
         guest &&
           h(
             'div',
@@ -117,7 +149,7 @@ export function setupAccount(hud, auth) {
           ),
       ),
     );
-    if (!signingIn) queueMicrotask(() => gate.querySelector('.login-google')?.focus());
+    if (!signingIn) queueMicrotask(() => button.focus());
   }
 
   function mergeChoice() {
@@ -269,5 +301,22 @@ export function setupAccount(hud, auth) {
   setTimeout(markReady, READY_TIMEOUT_MS);
 
   update();
-  return { el: slot, gate };
+  return {
+    el: slot,
+    gate,
+    /**
+     * 첫 로딩이 끝나면 main.js가 부른다. 로그인이 필요하면 로딩 화면의 진행 막대 자리에 로그인 버튼·안내를 띄우고,
+     * 로그인과 첫 기록 받기가 끝나면 resolve (그 뒤 main.js가 셔터를 올린다).
+     */
+    untilPlayable(bootLoader) {
+      if (view === 'hidden') {
+        host = 'overlay'; // 이미 로그인돼 있고 기록도 받았다. 이후 로그아웃하면 셔터 화면으로
+        return Promise.resolve();
+      }
+      boot = bootLoader;
+      host = 'boot';
+      renderGate();
+      return new Promise((resolve) => waiters.push(resolve));
+    },
+  };
 }

@@ -49,6 +49,27 @@ export function createBootLoader(root = globalThis.document?.getElementById('boo
       setTimeout(() => root.remove(), 1600); // transitionend가 안 오는 경우(탭이 숨겨짐 등)
     },
 
+    /**
+     * 로딩이 끝난 뒤 진행 막대 대신 보여 줄 내용 (로그인 버튼·안내 등, #37). null이면 다시 막대로.
+     * 셔터가 올라가기 전(done 전)에만 쓴다.
+     */
+    showPanel(content, label = '로그인') {
+      const slot = root?.querySelector('.boot-panel');
+      if (finished || !slot) return false;
+      if (!content) {
+        slot.replaceChildren();
+        root.classList.remove('boot-login');
+        root.setAttribute('role', 'progressbar');
+        root.setAttribute('aria-label', '게임 불러오는 중');
+        return true;
+      }
+      slot.replaceChildren(content);
+      root.classList.add('boot-login');
+      root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-label', label);
+      return true;
+    },
+
     /** 준비하다 실패하면 막대 대신 안내를 띄운다 (계속 로딩 중인 것처럼 보이지 않게) */
     fail(message = '불러오지 못했어요. 새로고침해 주세요') {
       if (finished) return;
