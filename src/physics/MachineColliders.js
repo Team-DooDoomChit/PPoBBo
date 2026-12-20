@@ -6,7 +6,7 @@ const WALL = 0.02; // 충돌체 반두께
 const CHUTE_GUARD_HEIGHT = 0.32;
 
 /**
- * 기계 내부의 정적 충돌체: 바닥(배출구 구멍 제외), 유리 벽, 천장, 배출구 칸막이.
+ * 기계 내부의 정적 충돌체: 바닥(배출구 구멍 제외), 유리 벽·천장(평면), 배출구 칸막이.
  * ClawMachine.#buildPlayFloor 의 외형과 같은 L자 형태를 쓴다.
  */
 export function buildMachineColliders(physics) {
@@ -19,18 +19,15 @@ export function buildMachineColliders(physics) {
   const frontDepth = innerHalf - chute.minZ;
   physics.addStaticBox([frontWidth / 2, WALL, frontDepth / 2], [(chute.minX - innerHalf) / 2, floorY, (chute.minZ + innerHalf) / 2]);
 
-  // 유리 벽 (미끄러운 유리: 인형이 벽에 기대 끼지 않게, #146)
-  const h = (GLASS_TOP_Y - PLAY_FLOOR_Y) / 2;
-  const cy = PLAY_FLOOR_Y + h;
-  const outer = innerHalf + WALL;
+  // 유리 벽·천장 (미끄러운 유리: 인형이 벽에 기대 끼지 않게, #146).
+  // 상자 대신 평면이다 (#154): 인형의 귀·팔 상자 부품과 상자 벽이 부딪히면 접촉 계산이 흔들려
+  // 인형이 벽에 붙은 채 빙빙 돌며 천장까지 타고 올라갔다. 평면은 기계 안쪽 면과 같은 자리에 둔다
   const { glass } = physics.materials;
-  physics.addStaticBox([outer, h, WALL], [0, cy, outer], GROUP.STATIC, glass);
-  physics.addStaticBox([outer, h, WALL], [0, cy, -outer], GROUP.STATIC, glass);
-  physics.addStaticBox([WALL, h, outer], [outer, cy, 0], GROUP.STATIC, glass);
-  physics.addStaticBox([WALL, h, outer], [-outer, cy, 0], GROUP.STATIC, glass);
-
-  // 천장
-  physics.addStaticBox([outer, WALL, outer], [0, GLASS_TOP_Y + WALL, 0], GROUP.STATIC, glass);
+  physics.addStaticPlane([0, 0, innerHalf], [0, 0, -1], GROUP.STATIC, glass);
+  physics.addStaticPlane([0, 0, -innerHalf], [0, 0, 1], GROUP.STATIC, glass);
+  physics.addStaticPlane([innerHalf, 0, 0], [-1, 0, 0], GROUP.STATIC, glass);
+  physics.addStaticPlane([-innerHalf, 0, 0], [1, 0, 0], GROUP.STATIC, glass);
+  physics.addStaticPlane([0, GLASS_TOP_Y, 0], [0, -1, 0], GROUP.STATIC, glass);
 
   // 배출구 칸막이 (인형이 굴러 들어가지 않도록). 쌓인 인형이 넘어 들어가지 않게 보이는 칸막이보다 높게 둔다.
   // 집게에 매달린 인형은 이보다 훨씬 높은 곳에서 옮기므로 걸리지 않는다
