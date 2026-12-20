@@ -57,6 +57,26 @@ export class PhysicsWorld {
     return body;
   }
 
+  /**
+   * 무한 평면 충돌체. 앞면(법선)은 normal 쪽 (#154: 벽·천장은 상자 대신 평면이라야 인형의 상자 부품과 부딪혀도 안정적이다)
+   * @param {[number, number, number]} position 평면 위의 한 점
+   * @param {[number, number, number]} normal 평면이 막는 쪽에서 바깥으로 향하는 단위 법선 (인형이 있는 쪽)
+   */
+  addStaticPlane(position, normal, group = GROUP.STATIC, material = this.materials.static) {
+    const body = new CANNON.Body({
+      type: CANNON.Body.STATIC,
+      material,
+      shape: new CANNON.Plane(),
+      position: new CANNON.Vec3(...position),
+      collisionFilterGroup: group,
+      collisionFilterMask: GROUP.DOLL,
+    });
+    // CANNON.Plane의 법선은 로컬 +z
+    body.quaternion.setFromVectors(new CANNON.Vec3(0, 0, 1), new CANNON.Vec3(...normal));
+    this.world.addBody(body);
+    return body;
+  }
+
   addBody(body, object3d) {
     this.world.addBody(body);
     if (object3d) this.#links.set(body, { object3d, prevPosition: body.position.clone(), prevQuaternion: body.quaternion.clone() });
