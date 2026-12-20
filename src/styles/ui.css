@@ -582,6 +582,7 @@
   gap: 12px;
 }
 
+/* ---------- 인형 획득 카드 (#86, src/ui/prizeReveal.js) ---------- */
 .prize-popup {
   position: absolute;
   inset: 0;
@@ -591,6 +592,19 @@
   backdrop-filter: blur(4px);
   animation: fade-in 0.25s ease;
   z-index: 20;
+  overflow: hidden;
+  outline: none;
+}
+
+.prize-popup.closing {
+  animation: prize-out 0.22s ease forwards;
+  pointer-events: none;
+}
+
+.prize-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
 }
 
 .prize-card {
@@ -601,9 +615,10 @@
   outline: 3px dashed #f9d6e2;
   outline-offset: -12px;
   border-radius: 32px;
-  padding: 28px 44px;
+  padding: 28px 40px 18px;
+  min-width: 300px;
   box-shadow: 0 10px 0 #f3d3df, var(--soft-shadow);
-  animation: pop-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+  animation: prize-card-in 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
 .prize-card::before {
@@ -618,19 +633,318 @@
   padding: 0 12px;
 }
 
-.prize-card img {
-  width: 180px;
-  height: 180px;
-}
-
 .prize-title {
   font-size: 32px;
   color: var(--accent-deep);
+  animation: prize-title-in 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* 인형: 위에서 떨어져 통통 튄 뒤 살랑살랑 */
+.prize-doll {
+  position: relative;
+  width: 180px;
+  height: 196px;
+  margin: 0 auto;
+}
+
+.prize-doll img {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  animation: prize-doll-drop 0.7s 0.2s cubic-bezier(0.3, 0, 0.4, 1) both, prize-doll-sway 2.6s 1s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.prize-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 110px;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgba(214, 150, 180, 0.35);
+  animation: prize-shadow-in 0.7s 0.2s ease both;
+}
+
+.prize-glow {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 230, 240, 0.6) 45%, transparent 70%);
+  animation: prize-glow 2s 0.6s ease-in-out infinite;
+}
+
+.prize-rare .prize-glow {
+  background: radial-gradient(circle, #fff 0%, rgba(140, 220, 245, 0.55) 45%, transparent 70%);
+}
+
+.prize-epic .prize-glow {
+  background: radial-gradient(circle, #fff 0%, rgba(255, 216, 90, 0.65) 45%, transparent 72%);
+}
+
+/* NEW! / ×N 도장: 크게 떨어져 쾅 찍힌다 */
+.prize-badge {
+  display: inline-block;
+  margin: 4px 0 8px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-size: 18px;
+  animation: prize-stamp 0.45s 0.75s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+
+.prize-badge-new {
+  color: #fff;
+  background: linear-gradient(135deg, #ff7eb0, #ffb36b);
+  box-shadow: 0 3px 0 #e5739f;
+  rotate: -4deg;
+}
+
+.prize-badge-dup {
+  color: var(--accent-2-deep);
+  background: #fff;
+  border: 2px solid var(--accent-2);
 }
 
 .prize-name {
   font-size: 24px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  animation: prize-rise 0.4s 0.6s ease both;
+}
+
+.prize-rarity {
+  animation: prize-rise 0.4s 0.7s ease both;
+}
+
+.prize-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  animation: prize-rise 0.4s 0.9s ease both;
+}
+
+.prize-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  animation: prize-rise 0.4s 1s ease both;
+}
+
+.prize-warn {
+  color: #e0805f;
+}
+
+/* 저절로 닫힐 때까지 남은 시간 (마우스를 올리면 사라진다) */
+.prize-timer {
+  height: 4px;
+  margin: 10px -16px 0;
+  border-radius: 999px;
+  background: rgba(244, 143, 180, 0.15);
+  overflow: hidden;
+}
+
+.prize-timer-fill {
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(1);
+}
+
+.prize-timer-fill.running {
+  animation: prize-timer linear forwards;
+}
+
+.prize-popup.engaged .prize-timer {
+  visibility: hidden;
+}
+
+/* 색종이: 카드 가운데에서 부채꼴로 터졌다가 떨어진다 */
+.prize-confetti {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.prize-confetti-piece {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: prize-confetti 1.6s calc(0.35s + var(--delay)) cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+
+.prize-confetti-piece.round {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* 레어·에픽: 카드 뒤에서 도는 빛줄기 */
+.prize-rays {
+  position: absolute;
+  width: 720px;
+  height: 720px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(140, 220, 245, 0.35) 0deg 9deg, transparent 9deg 24deg);
+  mask: radial-gradient(circle, #000 15%, transparent 65%);
+  animation: prize-rays-in 0.6s 0.2s ease both, spin 14s linear infinite;
+}
+
+.prize-epic .prize-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 63, 0.45) 0deg 8deg, transparent 8deg 20deg);
+}
+
+/* 에픽: 금빛 테두리가 반짝 + 인형 둘레 별 + 화면 번쩍 */
+.prize-epic .prize-card {
+  border-color: #f5cf6b;
+  outline-color: #fbe3a0;
+  box-shadow: 0 10px 0 #ecc66a, 0 0 0 4px rgba(255, 216, 90, 0.35), var(--soft-shadow);
+}
+
+.prize-epic .prize-title {
+  color: var(--gold);
+}
+
+.prize-rare .prize-card {
+  border-color: #a6dcf0;
+  box-shadow: 0 10px 0 #b5dced, var(--soft-shadow);
+}
+
+.prize-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.prize-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 20px;
+  color: #ffd23f;
+  text-shadow: 0 0 6px #fff;
+  --a: calc(360deg / var(--n) * var(--i));
+  transform: rotate(var(--a)) translateY(-104px) rotate(calc(-1 * var(--a)));
+  translate: -50% -50%;
+  animation: prize-twinkle 1.4s calc(0.9s + var(--i) * 0.17s) ease-in-out infinite both;
+}
+
+.prize-rare .prize-sparkle {
+  color: #8ce0ff;
+}
+
+.prize-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 236, 170, 0.8) 40%, transparent 75%);
+  pointer-events: none;
+  animation: prize-flash 0.7s ease-out both;
+}
+
+/* 들어오는 동안 누르면 연출을 건너뛴다 (반복 애니메이션은 그대로) */
+.prize-popup.shown .prize-card,
+.prize-popup.shown .enter {
+  animation-delay: 0s !important;
+  animation-duration: 1ms !important;
+}
+
+.prize-popup.shown .prize-doll img {
+  animation: prize-doll-sway 2.6s ease-in-out infinite;
+}
+
+/* 움직임 줄이기 설정 */
+.prize-popup.calm .prize-card,
+.prize-popup.calm .enter,
+.prize-popup.calm .prize-glow,
+.prize-popup.calm .prize-doll img {
+  animation: fade-in 0.2s ease both !important;
+}
+
+@keyframes prize-out {
+  to { opacity: 0; transform: scale(0.96); }
+}
+
+@keyframes prize-card-in {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(1.04) rotate(1.5deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes prize-title-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.6); }
+}
+
+@keyframes prize-doll-drop {
+  0% { opacity: 0; transform: translateY(-160px) scale(0.7); }
+  45% { opacity: 1; transform: translateY(0) scale(1.08, 0.86); }
+  62% { transform: translateY(-26px) scale(0.95, 1.06); }
+  78% { transform: translateY(0) scale(1.04, 0.94); }
+  90% { transform: translateY(-6px) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes prize-doll-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) translateY(-4px); }
+}
+
+@keyframes prize-shadow-in {
+  0% { opacity: 0; transform: scaleX(0.3); }
+  45% { opacity: 1; transform: scaleX(1.1); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes prize-glow {
+  0%, 100% { opacity: 0.75; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes prize-stamp {
+  0% { opacity: 0; transform: scale(2.6); }
+  60% { opacity: 1; transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+@keyframes prize-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes prize-timer {
+  to { transform: scaleX(0); }
+}
+
+@keyframes prize-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.4); }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) * 0.6)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 160px)) rotate(var(--rot)) scale(0.9); }
+}
+
+@keyframes prize-rays-in {
+  from { opacity: 0; scale: 0.3; }
+}
+
+@keyframes prize-twinkle {
+  0%, 100% { opacity: 0.2; scale: 0.6; }
+  50% { opacity: 1; scale: 1.2; }
+}
+
+@keyframes prize-flash {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 600px) {
+  .prize-card { min-width: 0; padding: 24px 22px 14px; }
+  .prize-doll, .prize-doll img { width: 150px; }
+  .prize-doll img { height: 150px; }
+  .prize-doll { height: 164px; }
+  .prize-rays { width: 520px; height: 520px; }
 }
 
 /* ---------- 도감: 쪽을 넘기는 책 ---------- */
@@ -1316,10 +1630,6 @@
     left: 24px;
     align-items: flex-start;
   }
-}
-
-.prize-warn {
-  color: #e0805f;
 }
 
 /* ---------- 모션 연습 (#85) ---------- */
