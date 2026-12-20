@@ -1,7 +1,6 @@
 import { getMachine } from '../../data/machines.js';
-import { getDoll, RARITY } from '../../data/dolls.js';
+import { getDoll } from '../../data/dolls.js';
 import { CLAW_STATE } from '../../physics/ClawController.js';
-import { getDollThumbnail } from '../../three/DollPreview.js';
 import { gameApi } from '../../integration/gameApi.js';
 import { eventBus } from '../../core/EventBus.js';
 import { h, formatGold } from '../dom.js';
@@ -11,6 +10,7 @@ import { openModal } from '../modal.js';
 import { openHowToModal } from '../modals/HowToModal.js';
 import { practiceProgress } from '../../logic/practice.js';
 import { createPracticePanel } from './practicePanel.js';
+import { createPrizeReveal } from '../prizeReveal.js';
 
 const STATE_TEXT = {
   [CLAW_STATE.IDLE]: '코인을 넣어 주세요',
@@ -44,7 +44,7 @@ function offerPractice(onAccept) {
 }
 
 /**
- * 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 획득 팝업
+ * 게임 플레이 화면: 기계 클로즈업 + 코인/하강 버튼, 타이머, 인형 획득 카드(prizeReveal.js)
  * practice: true면 연습 모드 (#85): 골드를 쓰지 않는 연습 판으로 동작을 하나씩 따라 한다 (practicePanel.js)
  */
 export function GameScreen(ctx, { machineId, practice = false }) {
@@ -110,39 +110,49 @@ export function GameScreen(ctx, { machineId, practice = false }) {
   }
 
   // 도감 저장 실패(#13, collection:error)는 doll:won을 처리하는 같은 emit 안에서 온다.
-  // 팝업을 마이크로태스크로 미뤄 띄우면 구독 순서와 상관없이 저장 결과를 먼저 받은 뒤 그린다.
+  // 카드를 마이크로태스크로 미뤄 띄우면 구독 순서와 상관없이 저장 결과를 먼저 받은 뒤 그린다.
   const saveFailed = new Map(); // dollId → reason
-  const prizeHint = (reason) =>
-    reason
-      ? `⚠️ ${failText(reason, { 'save-failed': '도감 저장에 실패했어요 (저장 공간을 확인해 주세요)' })} · 터치해서 닫기`
-      : '도감에 등록되었어요 · 터치해서 닫기';
   // payload에 machineId가 없어서, 이 기계의 인형인지로 거른다
   const onSaveFailed = ({ dollId, reason }) => getDoll(dollId)?.machineId === machineId && saveFailed.set(dollId, reason);
+
+  // 카드의 "도감 보기"·"한 판 더"는 집게가 돌아와 판이 끝난 뒤(IDLE)에 한다 (판 중에는 나가거나 코인을 넣을 수 없다)
+  let afterRound = null;
+  const whenIdle = (fn) => {
+    if (game.claw.state === CLAW_STATE.IDLE) fn();
+    else afterRound = fn;
+  };
+  const onIdle = () => {
+    const fn = afterRound;
+    afterRound = null;
+    fn?.();
+  };
+
+  // 인형 획득 카드 (#86)
+  const reveal = createPrizeReveal({
+    host: document.getElementById('ui') ?? document.body,
+    replayLabel: `🪙 한 판 더 (${formatGold(machine.price)})`,
+    onCollection: () => whenIdle(() => router.go('collection')),
+    onReplay: (source) => whenIdle(() => insertCoin(source)),
+  });
 
   const showPrize = (dollId) => {
     const doll = getDoll(dollId);
     if (!doll) return;
     const reason = saveFailed.get(dollId);
     saveFailed.delete(dollId);
-    const popup = h(
-      'div',
-      { class: 'prize-popup', onClick: () => popup.remove() },
-      h(
-        'div',
-        { class: 'prize-card' },
-        h('div', { class: 'prize-title' }, '🎉 획득!'),
-        h('img', { src: getDollThumbnail(doll), alt: doll.name }),
-        h('div', { class: 'prize-name' }, doll.name),
-        h('div', { class: `rarity rarity-${doll.rarity}` }, RARITY[doll.rarity].label),
-        h('p', { class: reason ? 'hint prize-warn' : 'hint' }, prizeHint(reason)),
-      ),
-    );
-    el.append(popup);
+    reveal.show({
+      doll,
+      count: reason ? undefined : gameApi.getCollection()[dollId]?.count,
+      saveFailed: reason ? failText(reason, { 'save-failed': '도감 저장에 실패했어요 (저장 공간을 확인해 주세요)' }) : null,
+    });
   };
 
   const mine = (handler) => (payload) => payload.machineId === machineId && handler(payload);
   const offs = [
-    eventBus.on('claw:state', mine(({ state }) => render(state))),
+    eventBus.on('claw:state', mine(({ state }) => {
+      render(state);
+      if (state === CLAW_STATE.IDLE) onIdle();
+    })),
     eventBus.on('claw:grab', mine(({ success, dollId }) => dollId && toast(success ? '잡았다!' : '앗, 놓쳤다...', { type: success ? 'good' : 'warn' }))),
     eventBus.on('claw:slip', mine(() => toast('으악, 떨어졌다!', { type: 'warn' }))),
     eventBus.on('pity:changed', mine(renderPity)),
@@ -201,6 +211,8 @@ export function GameScreen(ctx, { machineId, practice = false }) {
     },
     dispose() {
       offs.forEach((off) => off());
+      afterRound = null;
+      reveal.dispose();
       practicePanel?.dispose();
       if (practice) {
         game.cancelRound();
