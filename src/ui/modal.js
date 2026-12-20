@@ -4,9 +4,24 @@ import { eventBus } from '../core/EventBus.js';
 let current = null;
 
 let screenBlocked = false;
+let inputBlocks = 0;
 
-/** 모달(또는 로그인 화면)이 열려 있는지 (열려 있으면 뒤 화면의 게임 입력을 막는다) */
-export const isModalOpen = () => current !== null || screenBlocked;
+/** 모달(또는 로그인 화면, 인형 획득 카드)이 열려 있는지 (열려 있으면 뒤 화면의 게임 입력을 막는다) */
+export const isModalOpen = () => current !== null || screenBlocked || inputBlocks > 0;
+
+/**
+ * 모달이 아닌 연출(인형 획득 카드 #86)이 떠 있는 동안 게임 입력을 막는다. 모달처럼 게임 진행도 잠깐 멈춘다 (main.js).
+ * @returns {() => void} 부르면 풀린다 (여러 번 불러도 한 번만 풀린다)
+ */
+export function blockInput() {
+  inputBlocks += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    inputBlocks -= 1;
+  };
+}
 
 /** 모달이 아닌 전체 화면 덮개(로그인 화면 #37)가 떠 있는 동안 게임 입력을 막는다 */
 export function setScreenBlocked(on) {
